@@ -1,0 +1,226 @@
+export function IlustrasiAlarm({ waktu }: { waktu: string }) {
+  return (
+    <svg
+      viewBox="0 0 240 200"
+      role="img"
+      aria-label="Ilustrasi jam alarm dengan hitung mundur"
+      className="w-full"
+    >
+      <ellipse cx="120" cy="188" rx="72" ry="7" fill="#0f172a" opacity="0.25" />
+      <circle
+        cx="62"
+        cy="52"
+        r="20"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="3"
+      />
+      <circle
+        cx="178"
+        cy="52"
+        r="20"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="3"
+      />
+      <line
+        x1="84"
+        y1="164"
+        x2="70"
+        y2="184"
+        stroke="#0f172a"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <line
+        x1="156"
+        y1="164"
+        x2="170"
+        y2="184"
+        stroke="#0f172a"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="120"
+        cy="108"
+        r="70"
+        fill="#ff6b5b"
+        stroke="#0f172a"
+        strokeWidth="3"
+      />
+      <circle
+        cx="120"
+        cy="108"
+        r="54"
+        fill="#ffffff"
+        stroke="#0f172a"
+        strokeWidth="3"
+      />
+      <line
+        x1="120"
+        y1="62"
+        x2="120"
+        y2="70"
+        stroke="#0f172a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <line
+        x1="166"
+        y1="108"
+        x2="158"
+        y2="108"
+        stroke="#0f172a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <line
+        x1="74"
+        y1="108"
+        x2="82"
+        y2="108"
+        stroke="#0f172a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <line
+        x1="120"
+        y1="154"
+        x2="120"
+        y2="146"
+        stroke="#0f172a"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <line
+        x1="120"
+        y1="108"
+        x2="120"
+        y2="78"
+        stroke="#0f172a"
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
+      <line
+        x1="120"
+        y1="108"
+        x2="146"
+        y2="94"
+        stroke="#0f172a"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <circle cx="120" cy="108" r="5" fill="#0f172a" />
+      <rect
+        x="84"
+        y="122"
+        width="72"
+        height="22"
+        rx="7"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+      />
+      <text
+        x="120"
+        y="137.5"
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="700"
+        fill="#0f172a"
+        fontFamily="ui-monospace, monospace"
+      >
+        {waktu}
+      </text>
+      <path
+        d="M214 120 L217 130 L227 134 L217 138 L214 148 L211 138 L201 134 L211 130 Z"
+        fill="#ffffff"
+        stroke="#0f172a"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M22 118 L24 125 L31 128 L24 131 L22 138 L20 131 L13 128 L20 125 Z"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function IlustrasiBeres() {
+  return (
+    <svg
+      viewBox="0 0 200 170"
+      role="img"
+      aria-label="Ilustrasi centang tanda semua tugas selesai"
+      className="w-full"
+    >
+      <ellipse cx="100" cy="156" rx="52" ry="6" fill="#0f172a" opacity="0.25" />
+      <circle
+        cx="100"
+        cy="86"
+        r="52"
+        fill="#3ec28f"
+        stroke="#0f172a"
+        strokeWidth="3"
+      />
+      <path
+        d="M76 88 L94 106 L128 66"
+        fill="none"
+        stroke="#0f172a"
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="22"
+        y="30"
+        width="14"
+        height="14"
+        rx="3"
+        transform="rotate(20 29 37)"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+      />
+      <rect
+        x="164"
+        y="40"
+        width="14"
+        height="14"
+        rx="3"
+        transform="rotate(-18 171 47)"
+        fill="#ff6b5b"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+      />
+      <circle
+        cx="40"
+        cy="120"
+        r="7"
+        fill="#ffffff"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+      />
+      <circle
+        cx="166"
+        cy="116"
+        r="7"
+        fill="#ffd23f"
+        stroke="#0f172a"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M150 14 L153 23 L162 26 L153 29 L150 38 L147 29 L138 26 L147 23 Z"
+        fill="#ffffff"
+        stroke="#0f172a"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
