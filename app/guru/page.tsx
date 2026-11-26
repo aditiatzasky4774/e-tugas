@@ -325,6 +325,27 @@ export default function GuruPage() {
       return;
 
     const supabase = createClient();
+
+    const { data: lamp } = await supabase
+      .from("assignment_attachments")
+      .select("file_path")
+      .eq("assignment_id", id)
+      .eq("jenis", "file");
+
+    const daftarFile = (lamp ?? [])
+      .map((x) => x.file_path)
+      .filter((p): p is string => !!p);
+
+    if (daftarFile.length > 0) {
+      const { error: errFile } = await supabase.storage
+        .from("lampiran-tugas")
+        .remove(daftarFile);
+      if (errFile) {
+        setPesan("Gagal menghapus file lampiran. Tugas belum dihapus.");
+        return;
+      }
+    }
+
     const { error } = await supabase.from("assignments").delete().eq("id", id);
 
     if (error) {
