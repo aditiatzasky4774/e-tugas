@@ -47,6 +47,15 @@ type Pertemuan = {
   catatan: string | null;
 };
 
+type Lampiran = {
+  id: number;
+  assignment_id: number;
+  jenis: "file" | "link";
+  judul: string;
+  url: string | null;
+  file_path: string | null;
+};
+
 function sisaPertemuan(selisih: number) {
   const menitTotal = Math.max(0, Math.floor(selisih / 60000));
   const hari = Math.floor(menitTotal / 1440);
@@ -86,6 +95,7 @@ export default function SiswaPage() {
   const [kode, setKode] = useState("");
   const [bergabung, setBergabung] = useState(false);
   const [pesanKode, setPesanKode] = useState("");
+  const [lampiranTugas, setLampiranTugas] = useState<Lampiran[]>([]);
 
   useEffect(() => {
     setNow(Date.now());
@@ -167,6 +177,12 @@ export default function SiswaPage() {
       setTugas(a ?? []);
 
       await muatKumpul(user.id);
+
+      const { data: lp } = await supabase
+        .from("assignment_attachments")
+        .select("id, assignment_id, jenis, judul, url, file_path")
+        .order("id", { ascending: true });
+      setLampiranTugas((lp as Lampiran[] | null) ?? []);
     }
 
     mulai();
@@ -318,6 +334,23 @@ export default function SiswaPage() {
     await muatKumpul(userId);
   }
 
+  async function bukaFile(l: Lampiran) {
+    if (!l.file_path) return;
+    const jendela = window.open("", "_blank");
+    const supabase = createClient();
+    const { data, error } = await supabase.storage
+      .from("lampiran-tugas")
+      .createSignedUrl(l.file_path, 60);
+
+    if (error || !data) {
+      jendela?.close();
+      setPesan("Gagal membuka lampiran. Coba lagi.");
+      return;
+    }
+    if (jendela) jendela.location.href = data.signedUrl;
+    else window.location.href = data.signedUrl;
+  }
+
   async function handleGabung(e: React.FormEvent) {
     e.preventDefault();
     setPesanKode("");
@@ -465,6 +498,7 @@ export default function SiswaPage() {
     const k = kumpul.find((x) => x.assignment_id === t.id);
     const sudahDinilai = !!k && k.nilai !== null;
     const mengunggah = uploadingId === t.id;
+    const lamp = lampiranTugas.filter((x) => x.assignment_id === t.id);
 
     return (
       <li
@@ -488,6 +522,39 @@ export default function SiswaPage() {
               timeStyle: "short",
             })}
           </p>
+
+          {lamp.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-medium text-ink-2">
+                Lampiran dari guru
+              </p>
+              <ul className="mt-1.5 flex flex-wrap gap-2">
+                {lamp.map((l) => (
+                  <li key={l.id}>
+                    {l.jenis === "link" && l.url?.startsWith("https://") ? (
+                      <a
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn min-h-9 px-3 text-[13px]"
+                      >
+                        Link: {l.judul}
+                      </a>
+                    ) : l.jenis === "file" ? (
+                      <button
+                        type="button"
+                        onClick={() => bukaFile(l)}
+                        className="btn min-h-9 px-3 text-[13px]"
+                      >
+                        File: {l.judul}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {k?.file_path && (
             <p className="mt-1 text-xs text-ink-2">
               File:{" "}
