@@ -21,6 +21,30 @@ type Tugas = {
 const JAM = 60 * 60 * 1000;
 const HARI = 24 * JAM;
 
+type Draft = {
+  key: string;
+  jenis: "file" | "link";
+  judul: string;
+  url?: string;
+  file?: File;
+};
+
+const MAKS_LAMPIRAN = 5;
+const MAKS_UKURAN = 10 * 1024 * 1024;
+const EKSTENSI = [
+  "pdf",
+  "jpg",
+  "jpeg",
+  "png",
+  "txt",
+  "doc",
+  "docx",
+  "ppt",
+  "pptx",
+  "xls",
+  "xlsx",
+];
+
 // Menghitung sisa waktu dan memilih warna label (pill) sesuai urgensinya
 function hitung(deadline: string, now: number) {
   const selisih = new Date(deadline).getTime() - now;
@@ -63,6 +87,10 @@ export default function GuruPage() {
   const [menyimpan, setMenyimpan] = useState(false);
   const [kodeMap, setKodeMap] = useState<Record<number, string>>({});
   const [salinId, setSalinId] = useState<number | null>(null);
+  const [lampiran, setLampiran] = useState<Draft[]>([]);
+  const [linkBuka, setLinkBuka] = useState(false);
+  const [linkJudul, setLinkJudul] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
 
   useEffect(() => {
     setNow(Date.now());
@@ -158,6 +186,59 @@ export default function GuruPage() {
     return { mapel: namaMapel(p.subject_id), kelas: namaKelas(p.class_id) };
   }
 
+  function tambahFile(file: File | undefined) {
+    if (!file) return;
+    if (lampiran.length >= MAKS_LAMPIRAN) {
+      setPesan("Gagal: maksimal 5 lampiran per tugas.");
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!EKSTENSI.includes(ext)) {
+      setPesan(
+        "Gagal: tipe file tidak diizinkan. Pakai PDF, gambar, Word, PowerPoint, Excel, atau teks.",
+      );
+      return;
+    }
+    if (file.size > MAKS_UKURAN) {
+      setPesan("Gagal: ukuran file maksimal 10 MB.");
+      return;
+    }
+    setPesan("");
+    setLampiran((l) => [
+      ...l,
+      { key: crypto.randomUUID(), jenis: "file", judul: file.name, file },
+    ]);
+  }
+
+  function tambahLink() {
+    const url = linkUrl.trim();
+    if (lampiran.length >= MAKS_LAMPIRAN) {
+      setPesan("Gagal: maksimal 5 lampiran per tugas.");
+      return;
+    }
+    if (!/^https:\/\//i.test(url)) {
+      setPesan("Gagal: link harus diawali https://");
+      return;
+    }
+    setPesan("");
+    setLampiran((l) => [
+      ...l,
+      {
+        key: crypto.randomUUID(),
+        jenis: "link",
+        judul: linkJudul.trim() || url,
+        url,
+      },
+    ]);
+    setLinkJudul("");
+    setLinkUrl("");
+    setLinkBuka(false);
+  }
+
+  function buangLampiran(key: string) {
+    setLampiran((l) => l.filter((x) => x.key !== key));
+  }
+
   async function handleBuat(e: React.FormEvent) {
     e.preventDefault();
     setPesan("");
@@ -169,26 +250,73 @@ export default function GuruPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { error } = await supabase.from("assignments").insert({
-      teaching_id: Number(teachingId),
-      judul: judul.trim(),
-      deskripsi: deskripsi.trim() || null,
-      deadline: new Date(deadline).toISOString(),
-    });
+    const { data: baru, error } = await supabase
+      .from("assignments")
+      .insert({
+        teaching_id: Number(teachingId),
+        judul: judul.trim(),
+        deskripsi: deskripsi.trim() || null,
+        deadline: new Date(deadline).toISOString(),
+      })
+      .select("id")
+      .single();
 
-    setMenyimpan(false);
-
-    if (error) {
+    if (error || !baru) {
+      setMenyimpan(false);
       setPesan("Gagal membuat tugas.");
       return;
     }
 
+    let gagal = 0;
+    for (const l of lampiran) {
+      if (l.jenis === "link") {
+        const { error: eLink } = await supabase
+          .from("assignment_attachments")
+          .insert({
+            assignment_id: baru.id,
+            jenis: "link",
+            judul: l.judul.slice(0, 150),
+            url: l.url,
+          });
+        if (eLink) gagal++;
+      } else if (l.file) {
+        const namaAman = l.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${baru.id}/${l.key}-${namaAman}`;
+        const { error: eUnggah } = await supabase.storage
+          .from("lampiran-tugas")
+          .upload(path, l.file);
+        if (eUnggah) {
+          gagal++;
+          continue;
+        }
+        const { error: eSimpan } = await supabase
+          .from("assignment_attachments")
+          .insert({
+            assignment_id: baru.id,
+            jenis: "file",
+            judul: l.judul.slice(0, 150),
+            file_path: path,
+          });
+        if (eSimpan) {
+          await supabase.storage.from("lampiran-tugas").remove([path]);
+          gagal++;
+        }
+      }
+    }
+
+    setMenyimpan(false);
     setTeachingId("");
     setJudul("");
     setDeskripsi("");
     setDeadline("");
+    setLampiran([]);
+    setLinkBuka(false);
     setFormBuka(false);
-    setPesan("Tugas berhasil dibuat.");
+    setPesan(
+      gagal > 0
+        ? `Gagal: tugas dibuat, tapi ${gagal} lampiran tidak berhasil diunggah.`
+        : "Tugas berhasil dibuat.",
+    );
     muatData(user.id);
   }
 
@@ -439,6 +567,95 @@ export default function GuruPage() {
               required
               className="input"
             />
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Lampiran (opsional)</p>
+
+            {lampiran.length > 0 && (
+              <ul className="space-y-2">
+                {lampiran.map((l) => (
+                  <li
+                    key={l.key}
+                    className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="text-ink-3">
+                        {l.jenis === "file" ? "File" : "Link"}:{" "}
+                      </span>
+                      {l.judul}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => buangLampiran(l.key)}
+                      className="shrink-0 text-[13px] text-danger"
+                    >
+                      Buang
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {lampiran.length < MAKS_LAMPIRAN && (
+              <div className="flex flex-wrap gap-2">
+                <label className="btn cursor-pointer focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2">
+                  Tambah file
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                    onChange={(e) => {
+                      tambahFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setLinkBuka((v) => !v)}
+                  className="btn"
+                >
+                  Tambah link
+                </button>
+              </div>
+            )}
+
+            {linkBuka && (
+              <div className="space-y-2 rounded-lg border border-line p-3">
+                <input
+                  value={linkJudul}
+                  onChange={(e) => setLinkJudul(e.target.value)}
+                  placeholder="Judul link (opsional)"
+                  className="input"
+                />
+                <input
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      tambahLink();
+                    }
+                  }}
+                  inputMode="url"
+                  placeholder="https://..."
+                  className="input"
+                />
+                <button
+                  type="button"
+                  onClick={tambahLink}
+                  className="btn btn-primary"
+                >
+                  Tambahkan
+                </button>
+              </div>
+            )}
+
+            <p className="text-xs text-ink-3">
+              PDF, gambar, Word, PowerPoint, Excel, atau teks. Maksimal 10 MB
+              per file dan 5 lampiran.
+            </p>
           </div>
 
           <button
