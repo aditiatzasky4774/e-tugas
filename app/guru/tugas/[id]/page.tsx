@@ -18,6 +18,30 @@ type Kumpul = {
 };
 type Form = { nilai: string; komentar: string };
 
+type Lampiran = {
+  id: number;
+  jenis: "file" | "link";
+  judul: string;
+  url: string | null;
+  file_path: string | null;
+};
+
+const MAKS_LAMPIRAN = 5;
+const MAKS_UKURAN = 10 * 1024 * 1024;
+const EKSTENSI = [
+  "pdf",
+  "jpg",
+  "jpeg",
+  "png",
+  "txt",
+  "doc",
+  "docx",
+  "ppt",
+  "pptx",
+  "xls",
+  "xlsx",
+];
+
 function PenilaianIsi() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -30,6 +54,11 @@ function PenilaianIsi() {
   const [kumpul, setKumpul] = useState<Kumpul[]>([]);
   const [form, setForm] = useState<Record<string, Form>>({});
   const [pesan, setPesan] = useState("");
+  const [lampiran, setLampiran] = useState<Lampiran[]>([]);
+  const [linkBuka, setLinkBuka] = useState(false);
+  const [linkJudul, setLinkJudul] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
   async function muatKumpul() {
     const supabase = createClient();
@@ -120,6 +149,165 @@ function PenilaianIsi() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, assignmentId]);
 
+  async function muatLampiran() {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("assignment_attachments")
+      .select("id, jenis, judul, url, file_path")
+      .eq("assignment_id", assignmentId)
+      .order("id", { ascending: true });
+
+    if (error) {
+      setPesan("Gagal memuat lampiran.");
+      return;
+    }
+    setLampiran((data ?? []) as Lampiran[]);
+  }
+
+  async function bukaLampiran(l: Lampiran) {
+    if (!l.file_path) return;
+    const ekstensi = l.file_path.split(".").pop()?.toLowerCase() ?? "";
+    const bisaDitampilkan = ["pdf", "jpg", "jpeg", "png", "txt"].includes(
+      ekstensi,
+    );
+
+    const jendela = window.open("", "_blank");
+    const supabase = createClient();
+    const { data, error } = await supabase.storage
+      .from("lampiran-tugas")
+      .createSignedUrl(
+        l.file_path,
+        60,
+        bisaDitampilkan ? undefined : { download: l.judul },
+      );
+
+    if (error || !data) {
+      jendela?.close();
+      setPesan("Gagal membuka lampiran. Coba lagi.");
+      return;
+    }
+    if (jendela) jendela.location.href = data.signedUrl;
+    else window.location.href = data.signedUrl;
+  }
+
+  async function tambahFile(file: File | undefined) {
+    if (!file) return;
+    if (lampiran.length >= MAKS_LAMPIRAN) {
+      setPesan("Gagal: maksimal 5 lampiran per tugas.");
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!EKSTENSI.includes(ext)) {
+      setPesan(
+        "Gagal: tipe file tidak diizinkan. Pakai PDF, gambar, Word, PowerPoint, Excel, atau teks.",
+      );
+      return;
+    }
+    if (file.size > MAKS_UKURAN) {
+      setPesan("Gagal: ukuran file maksimal 10 MB.");
+      return;
+    }
+
+    setPesan("");
+    setSibuk(true);
+    const supabase = createClient();
+    const namaAman = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${assignmentId}/${crypto.randomUUID()}-${namaAman}`;
+
+    const { error: eUnggah } = await supabase.storage
+      .from("lampiran-tugas")
+      .upload(path, file);
+    if (eUnggah) {
+      setPesan("Gagal mengunggah file lampiran.");
+      setSibuk(false);
+      return;
+    }
+
+    const { error: eSimpan } = await supabase
+      .from("assignment_attachments")
+      .insert({
+        assignment_id: assignmentId,
+        jenis: "file",
+        judul: file.name.slice(0, 150),
+        file_path: path,
+      });
+    if (eSimpan) {
+      await supabase.storage.from("lampiran-tugas").remove([path]);
+      setPesan("Gagal mencatat lampiran.");
+      setSibuk(false);
+      return;
+    }
+
+    setSibuk(false);
+    setPesan("Lampiran ditambahkan.");
+    await muatLampiran();
+  }
+
+  async function tambahLink() {
+    const url = linkUrl.trim();
+    if (lampiran.length >= MAKS_LAMPIRAN) {
+      setPesan("Gagal: maksimal 5 lampiran per tugas.");
+      return;
+    }
+    if (!/^https:\/\//i.test(url)) {
+      setPesan("Gagal: link harus diawali https://");
+      return;
+    }
+
+    setPesan("");
+    setSibuk(true);
+    const supabase = createClient();
+    const { error } = await supabase.from("assignment_attachments").insert({
+      assignment_id: assignmentId,
+      jenis: "link",
+      judul: (linkJudul.trim() || url).slice(0, 150),
+      url,
+    });
+    setSibuk(false);
+
+    if (error) {
+      setPesan("Gagal menambahkan link.");
+      return;
+    }
+    setLinkJudul("");
+    setLinkUrl("");
+    setLinkBuka(false);
+    setPesan("Lampiran ditambahkan.");
+    await muatLampiran();
+  }
+
+  async function hapusLampiran(l: Lampiran) {
+    if (!confirm(`Hapus lampiran "${l.judul}"?`)) return;
+
+    setPesan("");
+    setSibuk(true);
+    const supabase = createClient();
+
+    if (l.jenis === "file" && l.file_path) {
+      const { error: eFile } = await supabase.storage
+        .from("lampiran-tugas")
+        .remove([l.file_path]);
+      if (eFile) {
+        setPesan("Gagal menghapus file lampiran.");
+        setSibuk(false);
+        return;
+      }
+    }
+
+    const { error } = await supabase
+      .from("assignment_attachments")
+      .delete()
+      .eq("id", l.id);
+    setSibuk(false);
+
+    if (error) {
+      setPesan("Gagal menghapus lampiran.");
+      return;
+    }
+    setPesan("Lampiran dihapus.");
+    await muatLampiran();
+  }
+
   function ubahForm(studentId: string, perubahan: Partial<Form>) {
     setForm((lama) => ({
       ...lama,
@@ -167,6 +355,7 @@ function PenilaianIsi() {
 
     setPesan(`Nilai ${namaSiswa} berhasil disimpan.`);
     await muatKumpul();
+    await muatLampiran();
   }
 
   async function handleLogout() {
@@ -230,6 +419,121 @@ function PenilaianIsi() {
           {pesan}
         </p>
       )}
+
+      <section className="card mt-4 p-4 sm:p-5">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm font-medium">Lampiran tugas</p>
+          <p className="num text-sm text-ink-2">
+            {lampiran.length} dari {MAKS_LAMPIRAN}
+          </p>
+        </div>
+
+        {lampiran.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-2">Belum ada lampiran.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {lampiran.map((l) => (
+              <li
+                key={l.id}
+                className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 truncate">
+                  <span className="text-ink-3">
+                    {l.jenis === "file" ? "File" : "Link"}:{" "}
+                  </span>
+                  {l.judul}
+                </span>
+                <span className="flex shrink-0 gap-3 text-[13px]">
+                  {l.jenis === "link" && l.url?.startsWith("https://") ? (
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent-ink hover:underline"
+                    >
+                      Buka
+                    </a>
+                  ) : l.jenis === "file" ? (
+                    <button
+                      type="button"
+                      onClick={() => bukaLampiran(l)}
+                      className="font-medium text-accent-ink hover:underline"
+                    >
+                      Buka
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => hapusLampiran(l)}
+                    disabled={sibuk}
+                    className="text-danger"
+                  >
+                    Hapus
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {lampiran.length < MAKS_LAMPIRAN && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <label
+              className={`btn cursor-pointer focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 ${
+                sibuk ? "pointer-events-none opacity-60" : ""
+              }`}
+            >
+              {sibuk ? "Memproses..." : "Tambah file"}
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                disabled={sibuk}
+                onChange={(e) => {
+                  tambahFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+                className="sr-only"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setLinkBuka((v) => !v)}
+              className="btn"
+            >
+              Tambah link
+            </button>
+          </div>
+        )}
+
+        {linkBuka && (
+          <div className="mt-3 space-y-2 rounded-lg border border-line p-3">
+            <input
+              value={linkJudul}
+              onChange={(e) => setLinkJudul(e.target.value)}
+              placeholder="Judul link (opsional)"
+              className="input"
+            />
+            <input
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") tambahLink();
+              }}
+              inputMode="url"
+              placeholder="https://..."
+              className="input"
+            />
+            <button
+              type="button"
+              onClick={tambahLink}
+              disabled={sibuk}
+              className="btn btn-primary"
+            >
+              Tambahkan
+            </button>
+          </div>
+        )}
+      </section>
 
       <ul className="mt-6 space-y-3">
         {siswa.length === 0 && (
