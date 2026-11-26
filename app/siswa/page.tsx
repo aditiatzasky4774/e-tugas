@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Shell } from "@/components/Shell";
-import { IlustrasiAlarm, IlustrasiBeres } from "@/components/Ilustrasi";
 
 type Pengajar = { id: number; class_id: number; subject_id: number };
 type Mapel = { id: number; nama_mapel: string };
@@ -188,10 +187,10 @@ export default function SiswaPage() {
       return {
         urutan: 3,
         label: "Sudah dinilai",
-        chip: "bg-[#efe3ff] text-[#5a2ca0]",
+        chip: "pill-accent",
         angka: String(k.nilai),
         satuan: "nilai",
-        warna: "text-[#1f7a4d]",
+        warna: "text-ink",
         bar: "",
         persen: null,
         info: k.komentar ? `Komentar guru: ${k.komentar}` : "",
@@ -202,12 +201,10 @@ export default function SiswaPage() {
       return {
         urutan: 2,
         label: telat ? "Dikumpulkan (terlambat)" : "Sudah dikumpulkan",
-        chip: telat
-          ? "bg-[#ffe9d6] text-[#a8520a]"
-          : "bg-[#dff6e8] text-[#1f7a4d]",
+        chip: telat ? "pill-warn" : "pill-ok",
         angka: "OK",
         satuan: "terkirim",
-        warna: telat ? "text-[#a8520a]" : "text-[#1f7a4d]",
+        warna: telat ? "text-warn" : "text-ok",
         bar: "",
         persen: null,
         info: "",
@@ -217,10 +214,10 @@ export default function SiswaPage() {
       return {
         urutan: 1,
         label: "Terlambat",
-        chip: "bg-[#e5e7eb] text-[#374151]",
+        chip: "pill-danger",
         angka: "Lewat",
         satuan: "deadline",
-        warna: "text-slate-500",
+        warna: "text-danger",
         bar: "",
         persen: null,
         info: "",
@@ -233,10 +230,10 @@ export default function SiswaPage() {
       return {
         urutan: 0,
         label: "Belum dikumpulkan",
-        chip: "bg-[#fdecea] text-[#c8372d]",
+        chip: "pill-danger",
         ...sisa,
-        warna: "text-[#c8372d]",
-        bar: "bg-[#c8372d]",
+        warna: "text-danger",
+        bar: "bg-danger",
         persen,
         info: "",
       };
@@ -245,10 +242,10 @@ export default function SiswaPage() {
       return {
         urutan: 0,
         label: "Belum dikumpulkan",
-        chip: "bg-[#fff4d6] text-[#8a5200]",
+        chip: "pill-warn",
         ...sisa,
-        warna: "text-[#a8650a]",
-        bar: "bg-[#d98a00]",
+        warna: "text-warn",
+        bar: "bg-warn",
         persen,
         info: "",
       };
@@ -256,10 +253,10 @@ export default function SiswaPage() {
     return {
       urutan: 0,
       label: "Belum dikumpulkan",
-      chip: "bg-[#e8ecff] text-[#2f3fbf]",
+      chip: "pill-muted",
       ...sisa,
-      warna: "text-[#2f3fbf]",
-      bar: "bg-[#2f3fbf]",
+      warna: "text-ink",
+      bar: "bg-accent",
       persen,
       info: "",
     };
@@ -367,24 +364,18 @@ export default function SiswaPage() {
         aktif="/siswa"
         onLogout={handleLogout}
       >
-        <div className="mx-auto max-w-[460px] pt-6">
-          <span className="inline-block -rotate-1 rounded-lg border-2 border-[#0f172a] bg-[#ffd23f] px-3 py-1 text-[13px] font-bold shadow-[3px_3px_0_#0f172a]">
-            Satu langkah lagi
-          </span>
-          <h1 className="mt-4 text-[30px] font-bold leading-tight tracking-tight">
+        <div className="mx-auto max-w-[440px] pt-6">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Masukkan kode kelas
           </h1>
-          <p className="mt-2 text-[15px] text-slate-600">
+          <p className="mt-2 text-[15px] text-ink-2">
             Minta kode kelas ke gurumu, lalu masukkan di sini supaya tugas
             kelasmu muncul.
           </p>
 
-          <form
-            onSubmit={handleGabung}
-            className="mt-6 space-y-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-5 shadow-[5px_5px_0_#0f172a]"
-          >
+          <form onSubmit={handleGabung} className="card mt-6 space-y-4 p-5">
             <div className="space-y-1.5">
-              <label htmlFor="kode" className="text-sm font-bold">
+              <label htmlFor="kode" className="text-sm font-medium">
                 Kode kelas
               </label>
               <input
@@ -395,14 +386,14 @@ export default function SiswaPage() {
                 maxLength={16}
                 autoComplete="off"
                 required
-                className="w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2.5 font-mono text-[18px] font-bold tracking-widest outline-none focus:shadow-[3px_3px_0_#2f3fc4]"
+                className="input font-mono text-[18px] font-semibold tracking-widest"
               />
             </div>
 
             {pesanKode && (
               <p
                 role="alert"
-                className="rounded-lg border-2 border-[#c2371f] bg-[#fbe4de] px-3 py-2 text-sm font-medium text-[#c2371f]"
+                className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
               >
                 {pesanKode}
               </p>
@@ -411,7 +402,7 @@ export default function SiswaPage() {
             <button
               type="submit"
               disabled={bergabung}
-              className="w-full rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2.5 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+              className="btn btn-primary w-full"
             >
               {bergabung ? "Memeriksa..." : "Gabung ke kelas"}
             </button>
@@ -474,43 +465,23 @@ export default function SiswaPage() {
     const k = kumpul.find((x) => x.assignment_id === t.id);
     const sudahDinilai = !!k && k.nilai !== null;
     const mengunggah = uploadingId === t.id;
-    const tint = s.chip.split(" ")[0];
 
     return (
       <li
         key={t.id}
-        className="grid gap-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:grid-cols-[108px_minmax(0,1fr)_auto] sm:items-start sm:p-5"
+        className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5"
       >
-        <div className={`rounded-xl border-2 border-[#0f172a] p-3 ${tint}`}>
-          <p
-            className={`font-mono text-[22px] font-bold leading-none tabular-nums ${s.warna}`}
-          >
-            {s.angka}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-ink-2">{namaMapel(t.teaching_id)}</p>
+          <p className="mt-0.5 text-base font-semibold leading-snug">
+            {t.judul}
           </p>
-          <p className="mt-1 text-[11px] font-medium text-slate-600">
-            {s.satuan}
-          </p>
-          {s.persen !== null && (
-            <div className="relative mt-2 h-[4px] rounded-full bg-white/80">
-              <span
-                className={`absolute inset-y-0 left-0 rounded-full ${s.bar}`}
-                style={{ width: `${s.persen}%` }}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <span className="inline-block rounded-md border-2 border-[#0f172a] bg-[#eef0ff] px-2 py-0.5 text-[11px] font-bold text-[#2f3fbf]">
-            {namaMapel(t.teaching_id)}
-          </span>
-          <p className="mt-1.5 text-base font-bold leading-snug">{t.judul}</p>
           {t.deskripsi && (
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
               {t.deskripsi}
             </p>
           )}
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-ink-3">
             Deadline{" "}
             {new Date(t.deadline).toLocaleString("id-ID", {
               dateStyle: "medium",
@@ -518,31 +489,44 @@ export default function SiswaPage() {
             })}
           </p>
           {k?.file_path && (
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-ink-2">
               File:{" "}
-              <span className="font-bold">
+              <span className="font-medium">
                 {k.file_path.split("/").pop()?.replace(/^\d+-/, "")}
               </span>
             </p>
           )}
           {s.info && (
-            <p className="mt-2 rounded-lg border-2 border-[#0f172a] bg-[#efe3ff] px-3 py-2 text-[13px] font-medium text-[#3b1a73]">
+            <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
               {s.info}
             </p>
           )}
         </div>
 
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          <span
-            className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${s.chip}`}
-          >
-            {s.label}
-          </span>
+        <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+          <span className={`pill ${s.chip}`}>{s.label}</span>
+
+          <div className="sm:text-right">
+            <p
+              className={`num text-[22px] font-semibold leading-none ${s.warna}`}
+            >
+              {s.angka}
+            </p>
+            <p className="mt-1 text-[11px] text-ink-3">{s.satuan}</p>
+            {s.persen !== null && (
+              <div className="relative mt-2 h-1 w-24 overflow-hidden rounded-full bg-line sm:ml-auto">
+                <span
+                  className={`absolute inset-y-0 left-0 rounded-full ${s.bar}`}
+                  style={{ width: `${s.persen}%` }}
+                />
+              </div>
+            )}
+          </div>
 
           {!sudahDinilai && (
             <label
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-[#0f172a] px-3.5 py-2 text-[13px] font-bold shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a] ${
-                k ? "bg-white" : "bg-[#2f3fbf] text-white"
+              className={`btn cursor-pointer focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 ${
+                k ? "" : "btn-primary"
               } ${mengunggah ? "pointer-events-none opacity-60" : ""}`}
             >
               {mengunggah
@@ -575,137 +559,94 @@ export default function SiswaPage() {
       aktif="/siswa"
       onLogout={handleLogout}
     >
-      <section className="rise relative overflow-hidden rounded-3xl border-[3px] border-[#0f172a] bg-[#2f3fbf] p-6 shadow-[6px_6px_0_#0f172a] sm:p-8">
-        <div
-          aria-hidden="true"
-          className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10"
-        />
-        <div className="relative grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_210px]">
-          <div>
-            <span className="inline-block -rotate-1 rounded-lg border-2 border-[#0f172a] bg-[#ffd23f] px-3 py-1 text-[13px] font-bold text-[#0f172a] shadow-[3px_3px_0_#0f172a]">
-              {namaDepan ? `Halo, ${namaDepan}` : "Halo"}
-            </span>
-            <h1 className="mt-4 text-[28px] font-bold leading-[1.15] tracking-tight text-white sm:text-[32px]">
-              {judulHero}
-            </h1>
-            {subHero && (
-              <p className="mt-2 max-w-[420px] text-[15px] leading-relaxed text-white/85">
-                {subHero}
-              </p>
-            )}
-          </div>
-          {siap && (
-            <div className="float hidden sm:block">
-              {terdekat ? (
-                <IlustrasiAlarm waktu={terdekat.s.angka} />
-              ) : (
-                <IlustrasiBeres />
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight">
+          {namaDepan ? `Halo, ${namaDepan}` : "Halo"}
+        </h1>
+        <p className="text-ink-2">{judulHero}</p>
+        {subHero && <p className="text-sm text-ink-3">{subHero}</p>}
+      </header>
 
-      <div
-        className="rise mt-6 grid grid-cols-3 gap-3 sm:gap-4"
-        style={{ animationDelay: "80ms" }}
+      <section
+        aria-label="Ringkasan"
+        className="card mt-6 grid grid-cols-3 divide-x divide-line"
       >
         {[
-          {
-            k: "Perlu dikerjakan",
-            v: String(mendesak.length),
-            bg: "bg-[#ffd23f]",
-          },
-          { k: "Menunggu nilai", v: String(menungguNilai), bg: "bg-[#b8f2c8]" },
-          {
-            k: "Rata-rata nilai",
-            v: rata === null ? "--" : String(rata),
-            bg: "bg-[#efe3ff]",
-          },
+          { k: "Perlu dikerjakan", v: String(mendesak.length) },
+          { k: "Menunggu nilai", v: String(menungguNilai) },
+          { k: "Rata-rata nilai", v: rata === null ? "--" : String(rata) },
         ].map((x) => (
-          <div
-            key={x.k}
-            className={`rounded-2xl border-[3px] border-[#0f172a] p-4 shadow-[4px_4px_0_#0f172a] sm:p-5 ${x.bg}`}
-          >
-            <p className="text-xs font-bold text-[#0f172a]/70 sm:text-[13px]">
-              {x.k}
-            </p>
-            <p className="mt-2 font-mono text-[28px] font-bold leading-none tabular-nums">
+          <div key={x.k} className="p-4 sm:px-6 sm:py-5">
+            <p className="text-xs text-ink-2 sm:text-[13px]">{x.k}</p>
+            <p className="num mt-1 text-[24px] font-semibold leading-none sm:text-[28px]">
               {x.v}
             </p>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div
-        className="rise mt-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-        style={{ animationDelay: "140ms" }}
-      >
-        <div className="flex items-center justify-between text-[13px] font-bold">
-          <span>Progres tugas</span>
-          <span className="font-mono tabular-nums">
+      <div className="card mt-3 p-4 sm:px-6">
+        <div className="flex items-center justify-between text-[13px]">
+          <span className="font-medium">Progres tugas</span>
+          <span className="num text-ink-2">
             {selesaiList.length} dari {daftar.length} selesai
           </span>
         </div>
-        <div className="mt-2.5 h-3 overflow-hidden rounded-full border-2 border-[#0f172a] bg-slate-100">
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-line">
           <div
-            className="h-full bg-[#3ec28f] transition-all duration-700"
+            className="h-full rounded-full bg-accent transition-all duration-700"
             style={{ width: `${persenSelesai}%` }}
           />
         </div>
       </div>
 
       {pesan && (
-        <p className="mt-4 rounded-xl border-2 border-[#0f172a] bg-[#ffd23f] px-4 py-2.5 text-sm font-bold shadow-[3px_3px_0_#0f172a]">
+        <p role="status" className="card mt-4 px-4 py-2.5 text-sm">
           {pesan}
         </p>
       )}
 
-            {siap && pertemuanAkan.length > 0 && (
+      {siap && pertemuanAkan.length > 0 && (
         <section className="mt-8">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             Pertemuan kelasmu
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#efe3ff] px-2 text-sm">
-              {pertemuanAkan.length}
-            </span>
+            <span className="pill pill-muted">{pertemuanAkan.length}</span>
           </h2>
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-3 space-y-3">
             {pertemuanAkan.map(({ p, selisih }) => {
               const berlangsung = selisih <= 0;
               const dekat = selisih > 0 && selisih < 30 * 60000;
               return (
                 <li
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[3px] border-[#0f172a] bg-[#efe3ff] p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
+                  className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="inline-block rounded-md border-2 border-[#0f172a] bg-white px-2 py-0.5 text-[11px] font-bold text-[#2f3fbf]">
+                    <p className="text-[13px] text-ink-2">
                       {namaMapel(p.teaching_id)}
-                    </span>
-                    <p className="mt-1.5 text-base font-bold leading-snug">
+                    </p>
+                    <p className="mt-0.5 text-base font-semibold leading-snug">
                       {p.judul}
                     </p>
-                    <p className="mt-1 text-sm text-slate-700">
+                    <p className="mt-1 text-sm text-ink-2">
                       {new Date(p.mulai).toLocaleString("id-ID", {
                         dateStyle: "full",
                         timeStyle: "short",
                       })}
                     </p>
                     {p.catatan && (
-                      <p className="mt-1.5 text-sm text-slate-700">
-                        {p.catatan}
-                      </p>
+                      <p className="mt-1.5 text-sm text-ink-2">{p.catatan}</p>
                     )}
                   </div>
 
                   <div className="flex flex-col items-start gap-2 sm:items-end">
                     <span
-                      className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${
+                      className={`pill ${
                         berlangsung
-                          ? "bg-[#dff6e8] text-[#1f7a4d]"
+                          ? "pill-ok"
                           : dekat
-                            ? "bg-[#fff4d6] text-[#8a5200]"
-                            : "bg-white text-[#2f3fbf]"
+                            ? "pill-warn"
+                            : "pill-muted"
                       }`}
                     >
                       {berlangsung
@@ -716,11 +657,7 @@ export default function SiswaPage() {
                       href={p.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`rounded-xl border-2 border-[#0f172a] px-4 py-2 text-[14px] font-bold shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a] ${
-                        berlangsung || dekat
-                          ? "bg-[#2f3fbf] text-white"
-                          : "bg-white"
-                      }`}
+                      className={`btn ${berlangsung || dekat ? "btn-primary" : ""}`}
                     >
                       Gabung meeting
                     </a>
@@ -733,18 +670,16 @@ export default function SiswaPage() {
       )}
 
       <section className="mt-8">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           Perlu dikerjakan
-          <span className="rounded-md border-2 border-[#0f172a] bg-[#ffd23f] px-2 text-sm">
-            {perluList.length}
-          </span>
+          <span className="pill pill-muted">{perluList.length}</span>
         </h2>
-        <ul className="mt-3 space-y-4">
-          {!siap && <li className="text-sm text-slate-500">Memuat...</li>}
+        <ul className="mt-3 space-y-3">
+          {!siap && <li className="text-sm text-ink-3">Memuat...</li>}
           {siap && perluList.length === 0 && (
-            <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-              <p className="font-bold">Tidak ada tugas yang menunggu</p>
-              <p className="mt-1 text-sm text-slate-600">
+            <li className="card border-dashed p-6 text-center">
+              <p className="font-medium">Tidak ada tugas yang menunggu</p>
+              <p className="mt-1 text-sm text-ink-2">
                 Nikmati waktu luangmu. Tugas baru dari guru akan muncul di sini.
               </p>
             </li>
@@ -755,13 +690,11 @@ export default function SiswaPage() {
 
       {selesaiList.length > 0 && (
         <section className="mt-8">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             Selesai
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 text-sm">
-              {selesaiList.length}
-            </span>
+            <span className="pill pill-muted">{selesaiList.length}</span>
           </h2>
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-3 space-y-3">
             {selesaiList.map(({ t, s }) => kartu(t, s))}
           </ul>
         </section>

@@ -20,9 +20,6 @@ type Pertemuan = {
 
 const JAM = 60 * 60 * 1000;
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
-
 function sisaWaktu(selisih: number) {
   const menitTotal = Math.max(0, Math.floor(selisih / 60000));
   const hari = Math.floor(menitTotal / 1440);
@@ -33,6 +30,7 @@ function sisaWaktu(selisih: number) {
   return `${menit} menit`;
 }
 
+// Menentukan kelompok pertemuan dan warna label (pill) sesuai statusnya
 function statusPertemuan(mulai: string, now: number) {
   const t = new Date(mulai).getTime();
   const selisih = t - now;
@@ -40,23 +38,20 @@ function statusPertemuan(mulai: string, now: number) {
     return {
       kelompok: "akan" as const,
       label: `Mulai dalam ${sisaWaktu(selisih)}`,
-      chip:
-        selisih < 3 * JAM
-          ? "bg-[#fff4d6] text-[#8a5200]"
-          : "bg-[#e8ecff] text-[#2f3fbf]",
+      pill: selisih < 3 * JAM ? "pill-warn" : "pill-accent",
     };
   }
   if (now < t + 3 * JAM) {
     return {
       kelompok: "akan" as const,
       label: "Sedang berlangsung",
-      chip: "bg-[#dff6e8] text-[#1f7a4d]",
+      pill: "pill-ok",
     };
   }
   return {
     kelompok: "lewat" as const,
     label: "Sudah lewat",
-    chip: "bg-[#e5e7eb] text-[#374151]",
+    pill: "pill-muted",
   };
 }
 
@@ -241,52 +236,42 @@ export default function PertemuanGuruPage() {
     return (
       <li
         key={p.id}
-        className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
+        className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5"
       >
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#eef0ff] px-2 py-0.5 text-[11px] font-bold text-[#2f3fbf]">
-              {info.mapel}
-            </span>
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 py-0.5 text-[11px] font-bold">
-              {info.kelas}
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="pill pill-accent">{info.mapel}</span>
+            <span className="pill pill-muted">{info.kelas}</span>
+            <span className={`pill ${s.pill}`}>{s.label}</span>
           </div>
-          <p className="mt-1.5 text-base font-bold leading-snug">{p.judul}</p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-2 text-base font-medium leading-snug">{p.judul}</p>
+          <p className="mt-1 text-sm text-ink-2">
             {new Date(p.mulai).toLocaleString("id-ID", {
               dateStyle: "full",
               timeStyle: "short",
             })}
           </p>
           {p.catatan && (
-            <p className="mt-1.5 text-sm text-slate-700">{p.catatan}</p>
+            <p className="mt-1.5 text-sm text-ink-2">{p.catatan}</p>
           )}
-          <p className="mt-1.5 truncate text-xs text-slate-500">{p.link}</p>
+          <p className="mt-1.5 truncate text-xs text-ink-3">{p.link}</p>
         </div>
 
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          <span
-            className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${s.chip}`}
+        <div className="flex gap-2">
+          <a
+            href={p.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary min-h-9 px-3 text-[13px]"
           >
-            {s.label}
-          </span>
-          <div className="flex gap-2">
-            <a
-              href={p.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fbf] px-3.5 py-2 text-[13px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
-            >
-              Buka link
-            </a>
-            <button
-              onClick={() => handleHapus(p)}
-              className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-2 text-[13px] font-bold text-[#c8372d] shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
-            >
-              Hapus
-            </button>
-          </div>
+            Buka link
+          </a>
+          <button
+            onClick={() => handleHapus(p)}
+            className="btn min-h-9 px-3 text-[13px] text-danger"
+          >
+            Hapus
+          </button>
         </div>
       </li>
     );
@@ -300,30 +285,27 @@ export default function PertemuanGuruPage() {
       aktif="/guru/pertemuan"
       onLogout={handleLogout}
     >
-      <h1 className="text-[30px] font-bold leading-tight tracking-tight">
+      <h1 className="text-2xl font-semibold tracking-tight">
         Pertemuan online
       </h1>
-      <p className="mt-1 text-[15px] text-slate-600">
+      <p className="mt-1 text-sm text-ink-2">
         Jadwalkan pertemuan kelas dan tempel link Google Meet atau Zoom. Siswa
         kelasmu melihat jadwal dan tombol Gabung di dashboard mereka.
       </p>
 
       {siap && pengajar.length === 0 && (
-        <p className="mt-6 rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center text-sm text-slate-700">
+        <p className="card mt-6 p-6 text-center text-sm text-ink-2">
           Kamu belum punya kelas atau mata pelajaran. Minta admin mengaturnya di
           menu Atur pengajar.
         </p>
       )}
 
       {pengajar.length > 0 && (
-        <form
-          onSubmit={handleBuat}
-          className="mt-6 space-y-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-        >
-          <h2 className="text-base font-bold">Jadwalkan pertemuan</h2>
+        <form onSubmit={handleBuat} className="card mt-6 space-y-4 p-4 sm:p-5">
+          <h2 className="text-base font-semibold">Jadwalkan pertemuan</h2>
 
           <div className="space-y-1.5">
-            <label htmlFor="mk" className="text-sm font-bold">
+            <label htmlFor="mk" className="text-sm font-medium">
               Mata pelajaran dan kelas
             </label>
             <select
@@ -331,7 +313,7 @@ export default function PertemuanGuruPage() {
               value={teachingId}
               onChange={(e) => setTeachingId(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             >
               <option value="">Pilih mapel dan kelas</option>
               {pengajar.map((p) => (
@@ -344,7 +326,7 @@ export default function PertemuanGuruPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="jd" className="text-sm font-bold">
+              <label htmlFor="jd" className="text-sm font-medium">
                 Judul pertemuan
               </label>
               <input
@@ -354,11 +336,11 @@ export default function PertemuanGuruPage() {
                 placeholder="Contoh: Pembahasan Basis Data"
                 maxLength={150}
                 required
-                className={INPUT}
+                className="input"
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="wk" className="text-sm font-bold">
+              <label htmlFor="wk" className="text-sm font-medium">
                 Waktu mulai
               </label>
               <input
@@ -367,13 +349,13 @@ export default function PertemuanGuruPage() {
                 value={mulai}
                 onChange={(e) => setMulai(e.target.value)}
                 required
-                className={INPUT}
+                className="input"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="lk" className="text-sm font-bold">
+            <label htmlFor="lk" className="text-sm font-medium">
               Link meeting
             </label>
             <input
@@ -384,16 +366,16 @@ export default function PertemuanGuruPage() {
               placeholder="https://meet.google.com/..."
               maxLength={500}
               required
-              className={INPUT}
+              className="input"
             />
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-ink-3">
               Buat meeting Google Meet dari akun belajar.id agar tidak terbatas
               60 menit. Link Zoom gratis akan terputus di menit ke-40.
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="ct" className="text-sm font-bold">
+            <label htmlFor="ct" className="text-sm font-medium">
               Catatan (opsional)
             </label>
             <textarea
@@ -403,14 +385,14 @@ export default function PertemuanGuruPage() {
               rows={2}
               maxLength={500}
               placeholder="Contoh: Siapkan laptop dan buku catatan."
-              className={INPUT}
+              className="input"
             />
           </div>
 
           <button
             type="submit"
             disabled={menyimpan}
-            className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            className="btn btn-primary"
           >
             {menyimpan ? "Menyimpan..." : "Jadwalkan"}
           </button>
@@ -419,28 +401,26 @@ export default function PertemuanGuruPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
         </p>
       )}
 
-      <h2 className="mt-8 flex items-center gap-2 text-lg font-bold">
+      <h2 className="mt-8 flex items-center gap-2 text-base font-semibold">
         Akan datang
-        <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 text-sm">
-          {siap ? akan.length : 0}
-        </span>
+        <span className="pill pill-muted num">{siap ? akan.length : 0}</span>
       </h2>
-      <ul className="mt-3 space-y-4">
-        {!siap && <li className="text-sm text-slate-500">Memuat...</li>}
+      <ul className="mt-3 space-y-3">
+        {!siap && <li className="text-sm text-ink-3">Memuat...</li>}
         {siap && akan.length === 0 && (
-          <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-            <p className="font-bold">Belum ada pertemuan terjadwal</p>
-            <p className="mt-1 text-sm text-slate-600">
+          <li className="card p-6 text-center">
+            <p className="text-sm font-medium">Belum ada pertemuan terjadwal</p>
+            <p className="mt-1 text-sm text-ink-2">
               Isi form di atas untuk menjadwalkan yang pertama.
             </p>
           </li>
@@ -450,13 +430,11 @@ export default function PertemuanGuruPage() {
 
       {siap && lewat.length > 0 && (
         <>
-          <h2 className="mt-8 flex items-center gap-2 text-lg font-bold">
+          <h2 className="mt-8 flex items-center gap-2 text-base font-semibold">
             Sudah lewat
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#e5e7eb] px-2 text-sm">
-              {lewat.length}
-            </span>
+            <span className="pill pill-muted num">{lewat.length}</span>
           </h2>
-          <ul className="mt-3 space-y-4">{lewat.map((d) => kartu(d))}</ul>
+          <ul className="mt-3 space-y-3">{lewat.map((d) => kartu(d))}</ul>
         </>
       )}
     </Shell>

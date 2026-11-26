@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Shell } from "@/components/Shell";
@@ -12,17 +12,37 @@ type Kelas = {
   tahun_ajaran: string | null;
 };
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
+type SiswaKelas = {
+  id: string;
+  nama: string;
+  class_id: number;
+  aktif: boolean;
+};
 
-const TOMBOL_KECIL =
-  "rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1 text-[12px] font-bold hover:bg-[#f6f4ee]";
+const TOMBOL_KECIL = "btn min-h-9 px-3 text-[13px]";
+
+const URUTAN_TINGKAT = ["X", "XI", "XII", "Lainnya"];
+
+// Menebak tingkat dari awal nama: "XI RPL A" -> "XI", "x rpl" -> "X", "12 TKJ" -> "XII"
+function tingkatDari(nama: string) {
+  const m = nama
+    .trim()
+    .toUpperCase()
+    .match(/^(XII|XI|X|12|11|10)(?![A-Z0-9])/);
+  if (!m) return "Lainnya";
+  const peta: Record<string, string> = { "12": "XII", "11": "XI", "10": "X" };
+  return peta[m[1]] ?? m[1];
+}
 
 export default function KelolaKelasPage() {
   const router = useRouter();
   const [namaAdmin, setNamaAdmin] = useState("");
   const [daftar, setDaftar] = useState<Kelas[]>([]);
   const [jumlahSiswa, setJumlahSiswa] = useState<Record<number, number>>({});
+  const [siswaPerKelas, setSiswaPerKelas] = useState<
+    Record<number, SiswaKelas[]>
+  >({});
+  const [bukaId, setBukaId] = useState<number | null>(null);
   const [kodeMap, setKodeMap] = useState<Record<number, string>>({});
   const [ubahId, setUbahId] = useState<number | null>(null);
   const [kodeInput, setKodeInput] = useState("");
@@ -50,16 +70,19 @@ export default function KelolaKelasPage() {
 
     const { data: siswa } = await supabase
       .from("profiles")
-      .select("class_id")
+      .select("id, nama, class_id, aktif")
       .eq("role", "siswa")
-      .not("class_id", "is", null);
+      .not("class_id", "is", null)
+      .order("nama");
 
     const hitungan: Record<number, number> = {};
-    for (const s of siswa ?? []) {
-      const id = s.class_id as number;
-      hitungan[id] = (hitungan[id] ?? 0) + 1;
+    const perKelas: Record<number, SiswaKelas[]> = {};
+    for (const s of (siswa ?? []) as SiswaKelas[]) {
+      hitungan[s.class_id] = (hitungan[s.class_id] ?? 0) + 1;
+      (perKelas[s.class_id] ??= []).push(s);
     }
     setJumlahSiswa(hitungan);
+    setSiswaPerKelas(perKelas);
 
     const { data: kd } = await supabase
       .from("class_codes")
@@ -217,6 +240,21 @@ export default function KelolaKelasPage() {
     router.push("/login");
   }
 
+  const tersusun = [...daftar].sort((a, b) => {
+    const selisih =
+      URUTAN_TINGKAT.indexOf(tingkatDari(a.nama_kelas)) -
+      URUTAN_TINGKAT.indexOf(tingkatDari(b.nama_kelas));
+    return selisih !== 0
+      ? selisih
+      : a.nama_kelas.localeCompare(b.nama_kelas, "id");
+  });
+
+  const jumlahTingkat: Record<string, number> = {};
+  for (const k of tersusun) {
+    const t = tingkatDari(k.nama_kelas);
+    jumlahTingkat[t] = (jumlahTingkat[t] ?? 0) + 1;
+  }
+
   return (
     <Shell
       nama={namaAdmin}
@@ -225,22 +263,17 @@ export default function KelolaKelasPage() {
       aktif="/admin/kelas"
       onLogout={handleLogout}
     >
-      <h1 className="text-[30px] font-bold leading-tight tracking-tight">
-        Kelas
-      </h1>
-      <p className="mt-1 text-[15px] text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight">Kelas</h1>
+      <p className="mt-1 text-sm text-ink-2">
         Setiap kelas punya kode. Siswa masuk ke kelasnya dengan kode itu setelah
         login dengan Google.
       </p>
 
-      <form
-        onSubmit={handleTambah}
-        className="mt-6 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-      >
-        <h2 className="text-base font-bold">Tambah kelas</h2>
+      <form onSubmit={handleTambah} className="card mt-6 p-4 sm:p-5">
+        <h2 className="text-base font-semibold">Tambah kelas</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end">
           <div className="space-y-1.5">
-            <label htmlFor="nk" className="text-sm font-bold">
+            <label htmlFor="nk" className="text-sm font-medium">
               Nama kelas
             </label>
             <input
@@ -249,11 +282,11 @@ export default function KelolaKelasPage() {
               value={namaKelas}
               onChange={(e) => setNamaKelas(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="ta" className="text-sm font-bold">
+            <label htmlFor="ta" className="text-sm font-medium">
               Tahun ajaran
             </label>
             <input
@@ -261,13 +294,13 @@ export default function KelolaKelasPage() {
               placeholder="2026/2027"
               value={tahunAjaran}
               onChange={(e) => setTahunAjaran(e.target.value)}
-              className={INPUT}
+              className="input"
             />
           </div>
           <button
             type="submit"
             disabled={menyimpan}
-            className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            className="btn btn-primary"
           >
             {menyimpan ? "Menyimpan..." : "Tambah"}
           </button>
@@ -276,147 +309,206 @@ export default function KelolaKelasPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
         </p>
       )}
 
-      <h2 className="mt-8 flex items-center gap-2 text-lg font-bold">
+      <h2 className="mt-8 flex items-center gap-2 text-base font-semibold">
         Daftar kelas
-        <span className="rounded-md border-2 border-[#0f172a] bg-[#efe3ff] px-2 text-sm">
+        <span className="pill pill-muted num">
           {memuat ? 0 : daftar.length}
         </span>
       </h2>
 
-      <ul className="mt-3 space-y-4">
-        {memuat && <li className="text-sm text-slate-500">Memuat...</li>}
+      <ul className="mt-3 space-y-3">
+        {memuat && <li className="text-sm text-ink-3">Memuat...</li>}
         {!memuat && daftar.length === 0 && (
-          <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-            <p className="font-bold">Belum ada kelas</p>
-            <p className="mt-1 text-sm text-slate-600">
+          <li className="card p-6 text-center">
+            <p className="text-sm font-medium">Belum ada kelas</p>
+            <p className="mt-1 text-sm text-ink-2">
               Isi form di atas untuk membuat kelas pertama.
             </p>
           </li>
         )}
-        {daftar.map((k) => {
+        {tersusun.map((k, i) => {
           const n = jumlahSiswa[k.id] ?? 0;
           const kode = kodeMap[k.id];
           const mengubah = ubahId === k.id;
+          const daftarSiswa = siswaPerKelas[k.id] ?? [];
+          const terbuka = bukaId === k.id;
+          const tingkat = tingkatDari(k.nama_kelas);
+          const awalKelompok =
+            i === 0 || tingkatDari(tersusun[i - 1].nama_kelas) !== tingkat;
 
           return (
-            <li
-              key={k.id}
-              className="rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-base font-bold leading-snug">
-                    {k.nama_kelas}
-                  </p>
-                  <p className="mt-0.5 text-sm text-slate-600">
-                    {k.tahun_ajaran
-                      ? `Tahun ajaran ${k.tahun_ajaran}`
-                      : "Tahun ajaran belum diisi"}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${
-                      n > 0 ? "bg-[#b8f2c8]" : "bg-[#e5e7eb] text-[#374151]"
-                    }`}
-                  >
-                    {n > 0 ? `${n} siswa` : "Belum ada siswa"}
+            <Fragment key={k.id}>
+              {awalKelompok && (
+                <li
+                  className={`flex items-center gap-3 ${i === 0 ? "" : "pt-3"}`}
+                >
+                  <h3 className="text-sm font-semibold">
+                    {tingkat === "Lainnya" ? "Lainnya" : `Kelas ${tingkat}`}
+                  </h3>
+                  <span className="pill pill-muted num">
+                    {jumlahTingkat[tingkat]}
                   </span>
-                  <button
-                    onClick={() => handleHapus(k)}
-                    className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-2 text-[13px] font-bold text-[#c8372d] shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
-                  >
-                    Hapus
-                  </button>
-                </div>
-              </div>
+                  <span className="h-px flex-1 bg-line" />
+                </li>
+              )}
+              <li className="card p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-base font-medium leading-snug">
+                      {k.nama_kelas}
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink-2">
+                      {k.tahun_ajaran
+                        ? `Tahun ajaran ${k.tahun_ajaran}`
+                        : "Tahun ajaran belum diisi"}
+                    </p>
+                  </div>
 
-              <div className="mt-4 border-t-2 border-slate-200 pt-4">
-                <p className="text-xs font-bold text-slate-600">Kode kelas</p>
-
-                {!mengubah && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="rounded-xl border-2 border-[#0f172a] bg-[#ffd23f] px-4 py-1.5 font-mono text-[18px] font-bold tracking-widest">
-                      {kode ?? "--------"}
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`pill num ${n > 0 ? "pill-ok" : "pill-muted"}`}
+                    >
+                      {n > 0 ? `${n} siswa` : "Belum ada siswa"}
                     </span>
+
                     <button
-                      onClick={() => handleSalin(k)}
-                      disabled={!kode}
-                      className={TOMBOL_KECIL}
+                      onClick={() => setBukaId(terbuka ? null : k.id)}
+                      aria-expanded={terbuka}
+                      className={`${TOMBOL_KECIL} ${terbuka ? "bg-accent-soft" : ""}`}
                     >
-                      {salinId === k.id ? "Tersalin" : "Salin"}
+                      {terbuka ? "Tutup" : "Lihat siswa"}
                     </button>
+
                     <button
-                      onClick={() => handleAcak(k)}
-                      className={TOMBOL_KECIL}
+                      onClick={() => handleHapus(k)}
+                      className="btn min-h-9 px-3 text-[13px] text-danger"
                     >
-                      Acak baru
-                    </button>
-                    <button
-                      onClick={() => {
-                        setUbahId(k.id);
-                        setKodeInput(kode ?? "");
-                      }}
-                      className={TOMBOL_KECIL}
-                    >
-                      Ubah sendiri
+                      Hapus
                     </button>
                   </div>
-                )}
+                </div>
 
-                {mengubah && (
-                  <div className="mt-2 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        value={kodeInput}
-                        onChange={(e) =>
-                          setKodeInput(
-                            e.target.value
-                              .toUpperCase()
-                              .replace(/[^A-Z0-9]/g, ""),
-                          )
-                        }
-                        maxLength={12}
-                        autoFocus
-                        aria-label="Kode kelas baru"
-                        placeholder="8 sampai 12 huruf atau angka"
-                        className="w-[260px] rounded-xl border-2 border-[#0f172a] bg-white px-3 py-1.5 font-mono text-[16px] font-bold tracking-widest outline-none focus:shadow-[3px_3px_0_#2f3fc4]"
-                      />
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="text-xs text-ink-3">Kode kelas</p>
+
+                  {!mengubah && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="num rounded-lg bg-surface-2 px-3 py-1.5 text-base font-semibold tracking-widest">
+                        {kode ?? "--------"}
+                      </span>
                       <button
-                        onClick={() => handleSimpanKode(k)}
-                        className="rounded-lg border-2 border-[#0f172a] bg-[#2f3fc4] px-3.5 py-1.5 text-[13px] font-bold text-white"
+                        onClick={() => handleSalin(k)}
+                        disabled={!kode}
+                        className={TOMBOL_KECIL}
                       >
-                        Simpan
+                        {salinId === k.id ? "Tersalin" : "Salin"}
+                      </button>
+                      <button
+                        onClick={() => handleAcak(k)}
+                        className={TOMBOL_KECIL}
+                      >
+                        Acak baru
                       </button>
                       <button
                         onClick={() => {
-                          setUbahId(null);
-                          setKodeInput("");
+                          setUbahId(k.id);
+                          setKodeInput(kode ?? "");
                         }}
                         className={TOMBOL_KECIL}
                       >
-                        Batal
+                        Ubah sendiri
                       </button>
                     </div>
-                    <p className="text-xs text-slate-600">
-                      Hindari kode yang mudah ditebak, misalnya nama kelas saja.
-                      Siswa yang sudah bergabung tidak terpengaruh.
-                    </p>
+                  )}
+
+                  {mengubah && (
+                    <div className="mt-2 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          value={kodeInput}
+                          onChange={(e) =>
+                            setKodeInput(
+                              e.target.value
+                                .toUpperCase()
+                                .replace(/[^A-Z0-9]/g, ""),
+                            )
+                          }
+                          maxLength={12}
+                          autoFocus
+                          aria-label="Kode kelas baru"
+                          placeholder="8 sampai 12 huruf atau angka"
+                          className="input num w-[260px] tracking-widest"
+                        />
+                        <button
+                          onClick={() => handleSimpanKode(k)}
+                          className={`${TOMBOL_KECIL} btn-primary`}
+                        >
+                          Simpan
+                        </button>
+                        <button
+                          onClick={() => {
+                            setUbahId(null);
+                            setKodeInput("");
+                          }}
+                          className={TOMBOL_KECIL}
+                        >
+                          Batal
+                        </button>
+                      </div>
+                      <p className="text-xs text-ink-3">
+                        Hindari kode yang mudah ditebak, misalnya nama kelas
+                        saja. Siswa yang sudah bergabung tidak terpengaruh.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {terbuka && (
+                  <div className="mt-4 border-t border-line pt-4">
+                    <p className="text-xs text-ink-3">Siswa di kelas ini</p>
+                    {daftarSiswa.length === 0 ? (
+                      <p className="mt-2 text-sm text-ink-2">
+                        Belum ada siswa di kelas ini.
+                      </p>
+                    ) : (
+                      <ul className="mt-2 max-h-60 divide-y divide-line overflow-y-auto overscroll-contain rounded-lg bg-surface-2 px-3">
+                        {daftarSiswa.map((s, i) => (
+                          <li
+                            key={s.id}
+                            className="flex items-center justify-between gap-3 py-2 text-sm"
+                          >
+                            <span className="min-w-0 truncate">
+                              <span className="num mr-2 text-ink-3">
+                                {i + 1}.
+                              </span>
+                              {s.nama}
+                            </span>
+                            {!s.aktif && (
+                              <span className="pill pill-muted">Nonaktif</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {daftarSiswa.length > 6 && (
+                      <p className="mt-2 text-xs text-ink-3">
+                        Gulir untuk melihat semua {daftarSiswa.length} siswa.
+                      </p>
+                    )}
                   </div>
                 )}
-              </div>
-            </li>
+              </li>
+            </Fragment>
           );
         })}
       </ul>

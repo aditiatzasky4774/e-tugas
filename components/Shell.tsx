@@ -37,15 +37,17 @@ const IKON: Record<IconName, React.ReactNode> = {
   ),
 };
 
-function Ikon({ nama }: { nama: IconName }) {
+function Ikon({ nama, ukuran = 18 }: { nama: IconName; ukuran?: number }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="h-[18px] w-[18px] shrink-0"
+      width={ukuran}
+      height={ukuran}
+      className="shrink-0"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -79,22 +81,26 @@ export function Shell({
   onLogout: () => void;
   children: React.ReactNode;
 }) {
-  const kelasItem = (href: string) =>
-    href === aktif
-      ? "border-[#0f172a] bg-[#ffd23f] shadow-[2px_2px_0_#0f172a]"
-      : "border-transparent hover:bg-[#eef0ff]";
+  const kelasAktif = "bg-accent-soft font-semibold text-accent-ink";
+  const kelasBiasa = "text-ink-2 hover:bg-surface-2";
+  const adaMenuBawah = nav.length > 1;
 
   return (
-    <div className="min-h-screen bg-[#f6f4ee] text-[#0f172a] lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r-[3px] border-[#0f172a] bg-white p-5 lg:flex">
-        <Logo size={34} />
+    <div className="min-h-screen bg-bg text-ink lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-line p-4 lg:flex">
+        <div className="px-2.5 pt-1">
+          <Logo size={30} />
+        </div>
 
-        <nav className="mt-8 flex flex-col gap-1.5">
+        <nav aria-label="Menu utama" className="flex flex-col gap-0.5">
           {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className={`flex items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-sm font-bold ${kelasItem(n.href)}`}
+              aria-current={n.href === aktif ? "page" : undefined}
+              className={`flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm ${
+                n.href === aktif ? kelasAktif : kelasBiasa
+              }`}
             >
               <Ikon nama={n.icon} />
               {n.label}
@@ -102,55 +108,60 @@ export function Shell({
           ))}
         </nav>
 
-        <div className="mt-auto border-t-2 border-[#0f172a] pt-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#0f172a] bg-[#b8f2c8] text-xs font-bold">
+        <div className="mt-auto border-t border-line pt-3">
+          <div className="flex items-center gap-2.5 px-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-line text-xs font-semibold">
               {inisial(nama)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight">
+              <p className="truncate text-sm font-medium leading-tight">
                 {nama || "..."}
               </p>
-              <p className="truncate text-xs text-slate-600">{keterangan}</p>
+              <p className="truncate text-xs text-ink-3">{keterangan}</p>
             </div>
           </div>
-          <button
-            onClick={onLogout}
-            className="mt-3 w-full rounded-xl border-2 border-[#0f172a] bg-white py-2 text-[13px] font-bold shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
-          >
+          <button onClick={onLogout} className="btn mt-3 w-full">
             Keluar
           </button>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="border-b-[3px] border-[#0f172a] bg-white px-4 py-3 lg:hidden">
-          <div className="flex items-center justify-between">
-            <Logo size={30} />
-            <button
-              onClick={onLogout}
-              className="rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_#0f172a]"
-            >
-              Keluar
-            </button>
-          </div>
-          <nav className="mt-3 flex gap-1.5 overflow-x-auto">
+        <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
+          <Logo size={28} />
+          <button onClick={onLogout} className="btn px-3">
+            Keluar
+          </button>
+        </header>
+
+        <main
+          className={`p-5 sm:p-8 lg:p-10 ${adaMenuBawah ? "pb-24 lg:pb-10" : ""}`}
+        >
+          <div className="mx-auto max-w-[1040px]">{children}</div>
+        </main>
+
+        {adaMenuBawah && (
+          <nav
+            aria-label="Menu utama"
+            className="fixed inset-x-0 bottom-0 z-10 flex overflow-x-auto border-t border-line bg-surface lg:hidden"
+          >
             {nav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
-                className={`flex shrink-0 items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs font-bold ${kelasItem(n.href)}`}
+                aria-current={n.href === aktif ? "page" : undefined}
+                className={`flex min-w-[72px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] ${
+                  n.href === aktif
+                    ? "font-semibold text-accent-ink"
+                    : "text-ink-2"
+                }`}
               >
-                <Ikon nama={n.icon} />
+                <Ikon nama={n.icon} ukuran={22} />
                 {n.label}
               </Link>
             ))}
           </nav>
-        </header>
-
-        <main className="p-5 sm:p-8 lg:p-10">
-          <div className="mx-auto max-w-[900px]">{children}</div>
-        </main>
+        )}
       </div>
     </div>
   );

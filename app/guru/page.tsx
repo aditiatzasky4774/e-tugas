@@ -21,55 +21,26 @@ type Tugas = {
 const JAM = 60 * 60 * 1000;
 const HARI = 24 * JAM;
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
-
+// Menghitung sisa waktu dan memilih warna label (pill) sesuai urgensinya
 function hitung(deadline: string, now: number) {
   const selisih = new Date(deadline).getTime() - now;
   if (selisih < 0) {
-    return {
-      angka: "Lewat",
-      satuan: "deadline",
-      tint: "bg-[#e5e7eb]",
-      warna: "text-slate-500",
-      lewat: true,
-    };
+    return { teks: "Lewat deadline", pill: "pill-muted" };
   }
   const menit = Math.floor(selisih / 60000);
   const hari = Math.floor(menit / 1440);
   const jam = Math.floor((menit % 1440) / 60);
   const mnt = menit % 60;
-  const angka =
+  const teks =
     hari > 0
-      ? `${hari}h ${jam}j`
-      : `${String(jam).padStart(2, "0")}:${String(mnt).padStart(2, "0")}`;
-  const satuan = hari > 0 ? "hari dan jam" : "jam : menit";
+      ? `Sisa ${hari} hari ${jam} jam`
+      : jam > 0
+        ? `Sisa ${jam} jam ${mnt} menit`
+        : `Sisa ${mnt} menit`;
 
-  if (selisih < HARI) {
-    return {
-      angka,
-      satuan,
-      tint: "bg-[#fdecea]",
-      warna: "text-[#c8372d]",
-      lewat: false,
-    };
-  }
-  if (selisih < 3 * HARI) {
-    return {
-      angka,
-      satuan,
-      tint: "bg-[#fff4d6]",
-      warna: "text-[#a8650a]",
-      lewat: false,
-    };
-  }
-  return {
-    angka,
-    satuan,
-    tint: "bg-[#e8ecff]",
-    warna: "text-[#2f3fbf]",
-    lewat: false,
-  };
+  if (selisih < HARI) return { teks, pill: "pill-danger" };
+  if (selisih < 3 * HARI) return { teks, pill: "pill-warn" };
+  return { teks, pill: "pill-accent" };
 }
 
 export default function GuruPage() {
@@ -301,35 +272,21 @@ export default function GuruPage() {
     return (
       <li
         key={t.id}
-        className="grid gap-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:grid-cols-[108px_minmax(0,1fr)_auto] sm:items-start sm:p-5"
+        className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5"
       >
-        <div className={`rounded-xl border-2 border-[#0f172a] p-3 ${h.tint}`}>
-          <p
-            className={`font-mono text-[22px] font-bold leading-none tabular-nums ${h.warna}`}
-          >
-            {h.angka}
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-slate-600">
-            {h.satuan}
-          </p>
-        </div>
-
-        <div className="min-w-0">
-          <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#eef0ff] px-2 py-0.5 text-[11px] font-bold text-[#2f3fbf]">
-              {info.mapel}
-            </span>
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 py-0.5 text-[11px] font-bold">
-              {info.kelas}
-            </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="pill pill-accent">{info.mapel}</span>
+            <span className="pill pill-muted">{info.kelas}</span>
+            <span className={`pill ${h.pill}`}>{h.teks}</span>
           </div>
-          <p className="mt-1.5 text-base font-bold leading-snug">{t.judul}</p>
+          <p className="mt-2 text-base font-medium leading-snug">{t.judul}</p>
           {t.deskripsi && (
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-700">
+            <p className="mt-1 line-clamp-2 text-sm text-ink-2">
               {t.deskripsi}
             </p>
           )}
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-ink-3">
             Deadline{" "}
             {new Date(t.deadline).toLocaleString("id-ID", {
               dateStyle: "medium",
@@ -339,19 +296,17 @@ export default function GuruPage() {
         </div>
 
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <span className="rounded-lg border-2 border-[#0f172a] bg-[#dff6e8] px-2.5 py-1 text-xs font-bold text-[#1f7a4d]">
-            {jumlah} terkumpul
-          </span>
+          <span className="pill pill-ok num">{jumlah} terkumpul</span>
           <div className="flex gap-2">
             <Link
               href={`/guru/tugas/${t.id}`}
-              className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fbf] px-3.5 py-2 text-[13px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
+              className="btn btn-primary min-h-9 px-3 text-[13px]"
             >
               Lihat jawaban
             </Link>
             <button
               onClick={() => handleHapus(t.id, t.judul)}
-              className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-2 text-[13px] font-bold text-[#c8372d] shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
+              className="btn min-h-9 px-3 text-[13px] text-danger"
             >
               Hapus
             </button>
@@ -371,41 +326,32 @@ export default function GuruPage() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[30px] font-bold leading-tight tracking-tight">
-            Tugas saya
-          </h1>
-          <p className="mt-1 text-[15px] text-slate-600">
+          <h1 className="text-2xl font-semibold tracking-tight">Tugas saya</h1>
+          <p className="mt-1 text-sm text-ink-2">
             Buat tugas untuk kelas yang kamu ajar, lalu nilai jawaban siswa.
           </p>
         </div>
         {pengajar.length > 0 && (
           <button
             onClick={() => setFormBuka((v) => !v)}
-            className="shrink-0 self-start whitespace-nowrap rounded-xl border-2 border-[#0f172a] bg-[#ffd23f] px-5 py-2 text-[15px] font-bold shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            className={`btn shrink-0 self-start whitespace-nowrap ${
+              formBuka ? "" : "btn-primary"
+            }`}
           >
             {formBuka ? "Tutup form" : "Buat tugas"}
           </button>
         )}
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="card mt-6 grid grid-cols-3 divide-x divide-line">
         {[
-          { k: "Kelas diajar", v: String(pengajar.length), bg: "bg-[#ffd23f]" },
-          {
-            k: "Tugas berjalan",
-            v: String(berjalan.length),
-            bg: "bg-[#b8f2c8]",
-          },
-          { k: "Deadline lewat", v: String(lewat.length), bg: "bg-[#efe3ff]" },
+          { k: "Kelas diajar", v: String(pengajar.length) },
+          { k: "Tugas berjalan", v: String(berjalan.length) },
+          { k: "Deadline lewat", v: String(lewat.length) },
         ].map((x) => (
-          <div
-            key={x.k}
-            className={`rounded-2xl border-[3px] border-[#0f172a] p-4 shadow-[4px_4px_0_#0f172a] sm:p-5 ${x.bg}`}
-          >
-            <p className="text-xs font-bold text-[#0f172a]/70 sm:text-[13px]">
-              {x.k}
-            </p>
-            <p className="mt-2 font-mono text-[28px] font-bold leading-none tabular-nums">
+          <div key={x.k} className="p-4 sm:p-5">
+            <p className="text-xs text-ink-2 sm:text-sm">{x.k}</p>
+            <p className="num mt-1 text-2xl font-semibold leading-none">
               {siap ? x.v : "--"}
             </p>
           </div>
@@ -414,10 +360,10 @@ export default function GuruPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
@@ -425,21 +371,18 @@ export default function GuruPage() {
       )}
 
       {siap && pengajar.length === 0 && (
-        <p className="mt-6 rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center text-sm text-slate-700">
+        <p className="card mt-6 p-6 text-center text-sm text-ink-2">
           Kamu belum punya kelas atau mata pelajaran. Minta admin mengaturnya di
           menu Atur pengajar.
         </p>
       )}
 
       {formBuka && pengajar.length > 0 && (
-        <form
-          onSubmit={handleBuat}
-          className="mt-6 space-y-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-5 shadow-[4px_4px_0_#0f172a]"
-        >
-          <h2 className="text-lg font-bold">Tugas baru</h2>
+        <form onSubmit={handleBuat} className="card mt-6 space-y-4 p-5">
+          <h2 className="text-base font-semibold">Tugas baru</h2>
 
           <div className="space-y-1.5">
-            <label htmlFor="mapelkelas" className="text-sm font-bold">
+            <label htmlFor="mapelkelas" className="text-sm font-medium">
               Mata pelajaran dan kelas
             </label>
             <select
@@ -447,7 +390,7 @@ export default function GuruPage() {
               value={teachingId}
               onChange={(e) => setTeachingId(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             >
               <option value="">Pilih mapel dan kelas</option>
               {pengajar.map((p) => (
@@ -459,7 +402,7 @@ export default function GuruPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="judul" className="text-sm font-bold">
+            <label htmlFor="judul" className="text-sm font-medium">
               Judul tugas
             </label>
             <input
@@ -467,12 +410,12 @@ export default function GuruPage() {
               value={judul}
               onChange={(e) => setJudul(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="deskripsi" className="text-sm font-bold">
+            <label htmlFor="deskripsi" className="text-sm font-medium">
               Petunjuk tugas (opsional)
             </label>
             <textarea
@@ -480,12 +423,12 @@ export default function GuruPage() {
               value={deskripsi}
               onChange={(e) => setDeskripsi(e.target.value)}
               rows={3}
-              className={INPUT}
+              className="input"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="deadline" className="text-sm font-bold">
+            <label htmlFor="deadline" className="text-sm font-medium">
               Deadline
             </label>
             <input
@@ -494,14 +437,14 @@ export default function GuruPage() {
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             />
           </div>
 
           <button
             type="submit"
             disabled={menyimpan}
-            className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fbf] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            className="btn btn-primary"
           >
             {menyimpan ? "Menyimpan..." : "Buat tugas"}
           </button>
@@ -510,8 +453,8 @@ export default function GuruPage() {
 
       {siap && pengajar.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-lg font-bold">Kode kelas</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <h2 className="text-base font-semibold">Kode kelas</h2>
+          <p className="mt-1 text-sm text-ink-2">
             Bagikan kode ini ke siswa kelasmu. Siswa memasukkannya setelah login
             dengan Google.
           </p>
@@ -519,23 +462,23 @@ export default function GuruPage() {
             {Array.from(new Set(pengajar.map((p) => p.class_id))).map((cid) => (
               <li
                 key={cid}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a]"
+                className="card flex flex-wrap items-center justify-between gap-3 p-4"
               >
-                <p className="text-base font-bold">{namaKelas(cid)}</p>
+                <p className="text-sm font-medium">{namaKelas(cid)}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-xl border-2 border-[#0f172a] bg-[#ffd23f] px-4 py-1.5 font-mono text-[18px] font-bold tracking-widest">
+                  <span className="num rounded-lg bg-surface-2 px-3 py-1.5 text-base font-semibold tracking-widest">
                     {kodeMap[cid] ?? "--------"}
                   </span>
                   <button
                     onClick={() => handleSalin(cid)}
                     disabled={!kodeMap[cid]}
-                    className="rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1 text-[12px] font-bold hover:bg-[#f6f4ee]"
+                    className="btn min-h-9 px-3 text-[13px]"
                   >
                     {salinId === cid ? "Tersalin" : "Salin"}
                   </button>
                   <button
                     onClick={() => handleAcak(cid)}
-                    className="rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1 text-[12px] font-bold hover:bg-[#f6f4ee]"
+                    className="btn min-h-9 px-3 text-[13px]"
                   >
                     Acak baru
                   </button>
@@ -547,18 +490,20 @@ export default function GuruPage() {
       )}
 
       <section className="mt-8">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           Sedang berjalan
-          <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 text-sm">
+          <span className="pill pill-muted num">
             {siap ? berjalan.length : 0}
           </span>
         </h2>
-        <ul className="mt-3 space-y-4">
-          {!siap && <li className="text-sm text-slate-500">Memuat...</li>}
+        <ul className="mt-3 space-y-3">
+          {!siap && <li className="text-sm text-ink-3">Memuat...</li>}
           {siap && berjalan.length === 0 && (
-            <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-              <p className="font-bold">Belum ada tugas yang berjalan</p>
-              <p className="mt-1 text-sm text-slate-600">
+            <li className="card p-6 text-center">
+              <p className="text-sm font-medium">
+                Belum ada tugas yang berjalan
+              </p>
+              <p className="mt-1 text-sm text-ink-2">
                 Klik Buat tugas untuk memberi tugas ke kelasmu.
               </p>
             </li>
@@ -569,13 +514,11 @@ export default function GuruPage() {
 
       {siap && lewat.length > 0 && (
         <section className="mt-8">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             Deadline sudah lewat
-            <span className="rounded-md border-2 border-[#0f172a] bg-[#efe3ff] px-2 text-sm">
-              {lewat.length}
-            </span>
+            <span className="pill pill-muted num">{lewat.length}</span>
           </h2>
-          <ul className="mt-3 space-y-4">{lewat.map((t) => kartu(t))}</ul>
+          <ul className="mt-3 space-y-3">{lewat.map((t) => kartu(t))}</ul>
         </section>
       )}
     </Shell>

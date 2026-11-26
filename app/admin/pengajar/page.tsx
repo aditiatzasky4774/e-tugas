@@ -16,9 +16,6 @@ type Pengajar = {
   subject_id: number;
 };
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
-
 export default function AturPengajarPage() {
   const router = useRouter();
   const [namaAdmin, setNamaAdmin] = useState("");
@@ -199,16 +196,14 @@ export default function AturPengajarPage() {
       aktif="/admin/pengajar"
       onLogout={handleLogout}
     >
-      <h1 className="text-[30px] font-bold leading-tight tracking-tight">
-        Atur pengajar
-      </h1>
-      <p className="mt-1 text-[15px] text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight">Atur pengajar</h1>
+      <p className="mt-1 text-sm text-ink-2">
         Tentukan guru mengajar mapel apa di kelas mana. Guru hanya bisa membuat
         tugas untuk jadwal yang diatur di sini.
       </p>
 
       {!memuat && !bisaIsi && (
-        <p className="mt-6 rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-5 text-sm text-slate-700">
+        <p className="card mt-6 p-5 text-sm text-ink-2">
           Form ini butuh minimal satu guru, satu kelas, dan satu mata pelajaran.
           Lengkapi dulu di menu Pengguna, Kelas, dan Mata pelajaran.
         </p>
@@ -217,13 +212,13 @@ export default function AturPengajarPage() {
       {bisaIsi && (
         <form
           onSubmit={handleTambah}
-          className="mt-6 space-y-4 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
+          className="card mt-6 space-y-4 p-4 sm:p-5"
         >
-          <h2 className="text-base font-bold">Tambah jadwal mengajar</h2>
+          <h2 className="text-base font-semibold">Tambah jadwal mengajar</h2>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="guru" className="text-sm font-bold">
+              <label htmlFor="guru" className="text-sm font-medium">
                 Guru
               </label>
               <select
@@ -231,7 +226,7 @@ export default function AturPengajarPage() {
                 value={guruId}
                 onChange={(e) => setGuruId(e.target.value)}
                 required
-                className={INPUT}
+                className="input"
               >
                 <option value="">Pilih guru</option>
                 {guru.map((g) => (
@@ -243,7 +238,7 @@ export default function AturPengajarPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="mapel" className="text-sm font-bold">
+              <label htmlFor="mapel" className="text-sm font-medium">
                 Mata pelajaran
               </label>
               <select
@@ -251,7 +246,7 @@ export default function AturPengajarPage() {
                 value={mapelId}
                 onChange={(e) => setMapelId(e.target.value)}
                 required
-                className={INPUT}
+                className="input"
               >
                 <option value="">Pilih mapel</option>
                 {mapel.map((m) => (
@@ -264,9 +259,9 @@ export default function AturPengajarPage() {
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-sm font-bold">
+            <p className="text-sm font-medium">
               Kelas{" "}
-              <span className="font-normal text-slate-500">
+              <span className="font-normal text-ink-3">
                 (boleh pilih lebih dari satu)
               </span>
             </p>
@@ -279,8 +274,10 @@ export default function AturPengajarPage() {
                     type="button"
                     aria-pressed={aktif}
                     onClick={() => toggleKelas(k.id)}
-                    className={`rounded-full border-2 border-[#0f172a] px-3.5 py-1 text-[13px] font-bold ${
-                      aktif ? "bg-[#ffd23f]" : "bg-white"
+                    className={`rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
+                      aktif
+                        ? "border-accent bg-accent-soft text-accent-ink"
+                        : "border-line-strong bg-surface text-ink-2 hover:bg-surface-2"
                     }`}
                   >
                     {k.nama_kelas}
@@ -293,7 +290,7 @@ export default function AturPengajarPage() {
           <button
             type="submit"
             disabled={menyimpan}
-            className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            className="btn btn-primary"
           >
             {menyimpan ? "Menyimpan..." : "Tambah jadwal"}
           </button>
@@ -302,29 +299,27 @@ export default function AturPengajarPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
         </p>
       )}
 
-      <h2 className="mt-8 flex items-center gap-2 text-lg font-bold">
+      <h2 className="mt-8 flex items-center gap-2 text-base font-semibold">
         Jadwal per guru
-        <span className="rounded-md border-2 border-[#0f172a] bg-[#e8ecff] px-2 text-sm">
-          {memuat ? 0 : guru.length}
-        </span>
+        <span className="pill pill-muted num">{memuat ? 0 : guru.length}</span>
       </h2>
 
-      <ul className="mt-3 space-y-4">
-        {memuat && <li className="text-sm text-slate-500">Memuat...</li>}
+      <ul className="mt-3 space-y-3">
+        {memuat && <li className="text-sm text-ink-3">Memuat...</li>}
         {!memuat && guru.length === 0 && (
-          <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-            <p className="font-bold">Belum ada akun guru</p>
-            <p className="mt-1 text-sm text-slate-600">
+          <li className="card p-6 text-center">
+            <p className="text-sm font-medium">Belum ada akun guru</p>
+            <p className="mt-1 text-sm text-ink-2">
               Buat akun guru lewat menu Pengguna, Tambah pengguna.
             </p>
           </li>
@@ -332,17 +327,12 @@ export default function AturPengajarPage() {
         {guru.map((g) => {
           const jadwal = daftar.filter((t) => t.teacher_id === g.id);
           return (
-            <li
-              key={g.id}
-              className="rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-            >
+            <li key={g.id} className="card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-base font-bold">{g.nama}</p>
+                <p className="text-base font-medium">{g.nama}</p>
                 <span
-                  className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${
-                    jadwal.length > 0
-                      ? "bg-[#b8f2c8]"
-                      : "bg-[#fff4d6] text-[#8a5200]"
+                  className={`pill num ${
+                    jadwal.length > 0 ? "pill-ok" : "pill-warn"
                   }`}
                 >
                   {jadwal.length > 0
@@ -352,23 +342,23 @@ export default function AturPengajarPage() {
               </div>
 
               {jadwal.length > 0 && (
-                <ul className="mt-3 divide-y-2 divide-slate-200 border-t-2 border-slate-200">
+                <ul className="mt-3 divide-y divide-line border-t border-line">
                   {jadwal.map((t) => (
                     <li
                       key={t.id}
                       className="flex items-center justify-between gap-3 py-2.5"
                     >
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <span className="rounded-md border-2 border-[#0f172a] bg-[#eef0ff] px-2 py-0.5 text-[12px] font-bold text-[#2f3fbf]">
+                        <span className="pill pill-accent">
                           {namaMapel(t.subject_id)}
                         </span>
-                        <span className="rounded-md border-2 border-[#0f172a] bg-[#ffd23f] px-2 py-0.5 text-[12px] font-bold">
+                        <span className="pill pill-muted">
                           {namaKelas(t.class_id)}
                         </span>
                       </div>
                       <button
                         onClick={() => handleHapus(t)}
-                        className="shrink-0 rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1 text-[12px] font-bold text-[#c8372d] hover:bg-[#fbe4de]"
+                        className="btn min-h-9 shrink-0 px-3 text-[13px] text-danger"
                       >
                         Hapus
                       </button>

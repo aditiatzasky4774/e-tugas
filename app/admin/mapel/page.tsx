@@ -13,9 +13,6 @@ type Mapel = {
 
 type Pemakaian = { kelas: number; guru: number };
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
-
 export default function KelolaMapelPage() {
   const router = useRouter();
   const [namaAdmin, setNamaAdmin] = useState("");
@@ -158,22 +155,17 @@ export default function KelolaMapelPage() {
       aktif="/admin/mapel"
       onLogout={handleLogout}
     >
-      <h1 className="text-[30px] font-bold leading-tight tracking-tight">
-        Mata pelajaran
-      </h1>
-      <p className="mt-1 text-[15px] text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight">Mata pelajaran</h1>
+      <p className="mt-1 text-sm text-ink-2">
         Daftar mapel yang bisa dipilih di menu Atur pengajar. Periksa ejaannya
         sebelum disimpan.
       </p>
 
-      <form
-        onSubmit={handleTambah}
-        className="mt-6 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a] sm:p-5"
-      >
-        <h2 className="text-base font-bold">Tambah mata pelajaran</h2>
+      <form onSubmit={handleTambah} className="card mt-6 p-4 sm:p-5">
+        <h2 className="text-base font-semibold">Tambah mata pelajaran</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div className="space-y-1.5">
-            <label htmlFor="nm" className="text-sm font-bold">
+            <label htmlFor="nm" className="text-sm font-medium">
               Nama mata pelajaran
             </label>
             <input
@@ -182,13 +174,13 @@ export default function KelolaMapelPage() {
               value={namaMapel}
               onChange={(e) => setNamaMapel(e.target.value)}
               required
-              className={INPUT}
+              className="input"
             />
           </div>
           <button
             type="submit"
             disabled={menyimpan}
-            className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+            className="btn btn-primary"
           >
             {menyimpan ? "Menyimpan..." : "Tambah"}
           </button>
@@ -197,29 +189,29 @@ export default function KelolaMapelPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
         </p>
       )}
 
-      <h2 className="mt-8 flex items-center gap-2 text-lg font-bold">
+      <h2 className="mt-8 flex items-center gap-2 text-base font-semibold">
         Daftar mata pelajaran
-        <span className="rounded-md border-2 border-[#0f172a] bg-[#b8f2c8] px-2 text-sm">
+        <span className="pill pill-muted num">
           {memuat ? 0 : daftar.length}
         </span>
       </h2>
 
       <ul className="mt-3 space-y-3">
-        {memuat && <li className="text-sm text-slate-500">Memuat...</li>}
+        {memuat && <li className="text-sm text-ink-3">Memuat...</li>}
         {!memuat && daftar.length === 0 && (
-          <li className="rounded-2xl border-[3px] border-dashed border-[#0f172a] bg-white p-6 text-center">
-            <p className="font-bold">Belum ada mata pelajaran</p>
-            <p className="mt-1 text-sm text-slate-600">
+          <li className="card p-6 text-center">
+            <p className="text-sm font-medium">Belum ada mata pelajaran</p>
+            <p className="mt-1 text-sm text-ink-2">
               Isi form di atas untuk menambah mapel pertama.
             </p>
           </li>
@@ -229,25 +221,21 @@ export default function KelolaMapelPage() {
           return (
             <li
               key={m.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a]"
+              className="card flex flex-wrap items-center justify-between gap-3 p-4"
             >
-              <p className="min-w-0 text-base font-bold leading-snug">
+              <p className="min-w-0 text-sm font-medium leading-snug">
                 {m.nama_mapel}
               </p>
 
               <div className="flex items-center gap-3">
                 <span
-                  className={`rounded-lg border-2 border-[#0f172a] px-2.5 py-1 text-xs font-bold ${
-                    p
-                      ? "bg-[#eef0ff] text-[#2f3fbf]"
-                      : "bg-[#e5e7eb] text-[#374151]"
-                  }`}
+                  className={`pill num ${p ? "pill-accent" : "pill-muted"}`}
                 >
                   {p ? `${p.kelas} kelas, ${p.guru} guru` : "Belum dipakai"}
                 </span>
                 <button
                   onClick={() => handleHapus(m)}
-                  className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-2 text-[13px] font-bold text-[#c8372d] shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0f172a]"
+                  className="btn min-h-9 px-3 text-[13px] text-danger"
                 >
                   Hapus
                 </button>

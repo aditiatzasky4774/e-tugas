@@ -6,5 +6,4 @@ export const NAV_ADMIN: NavItem[] = [
   { label: "Mata pelajaran", href: "/admin/mapel", icon: "mapel" },
   { label: "Pengguna", href: "/admin/pengguna", icon: "pengguna" },
   { label: "Atur pengajar", href: "/admin/pengajar", icon: "pengajar" },
-  { label: "Email guru", href: "/admin/guru-email", icon: "pengajar" },
-];
+]

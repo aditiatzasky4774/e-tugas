@@ -48,20 +48,17 @@ type Filter = "semua" | Profile["role"] | "nonaktif";
 const PER_HALAMAN = 10;
 
 const KOLOM_JUDUL =
-  "hidden grid-cols-[minmax(0,1fr)_110px_150px_340px] gap-3 border-b-2 border-[#0f172a] bg-[#f6f4ee] px-4 py-2.5 text-xs font-bold text-slate-600 sm:grid";
+  "hidden grid-cols-[minmax(0,1fr)_110px_150px_340px] gap-3 border-b border-line bg-surface-2 px-4 py-2.5 text-xs font-medium text-ink-2 sm:grid";
 const KOLOM_BARIS =
   "grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_110px_150px_340px] sm:items-center sm:gap-3";
 
-const INPUT =
-  "w-full rounded-xl border-2 border-[#0f172a] bg-white px-3 py-1.5 text-[14px] outline-none focus:shadow-[3px_3px_0_#2f3fc4] disabled:bg-slate-100 disabled:text-slate-500";
+const TOMBOL = "btn min-h-9 px-3 text-[13px]";
 
-const TOMBOL =
-  "rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-1.5 text-[14px] font-bold transition hover:bg-[#f6f4ee] disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-300 disabled:hover:bg-white";
-
-const WARNA_PERAN: Record<Profile["role"], string> = {
-  admin: "bg-[#ffd23f]",
-  guru: "bg-[#eef0ff]",
-  siswa: "bg-[#b8f2c8]",
+// Warna label peran diambil dari kelas pill di globals.css
+const PILL_PERAN: Record<Profile["role"], string> = {
+  admin: "pill-warn",
+  guru: "pill-accent",
+  siswa: "pill-ok",
 };
 
 const FILTER: { nilai: Filter; label: string }[] = [
@@ -83,8 +80,8 @@ function tanggal(iso: string | null) {
 function Baris({ k, v }: { k: string; v: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-bold text-slate-500">{k}</p>
-      <p className="mt-0.5 break-words text-sm font-bold">{v}</p>
+      <p className="text-xs text-ink-3">{k}</p>
+      <p className="mt-0.5 break-words text-sm font-medium">{v}</p>
     </div>
   );
 }
@@ -100,6 +97,7 @@ export default function KelolaPenggunaPage() {
   const [pesan, setPesan] = useState("");
   const [cari, setCari] = useState("");
   const [filter, setFilter] = useState<Filter>("semua");
+  const [filterKelas, setFilterKelas] = useState("semua");
   const [halaman, setHalaman] = useState(1);
   const [memuat, setMemuat] = useState(true);
   const [terbuka, setTerbuka] = useState<string | null>(null);
@@ -196,7 +194,7 @@ export default function KelolaPenggunaPage() {
 
   function ubah(id: string, perubahan: Partial<Profile>) {
     setDaftar((lama) =>
-      lama.map((p) => (p.id === id ? { ...p, ...perubahan } : p))
+      lama.map((p) => (p.id === id ? { ...p, ...perubahan } : p)),
     );
   }
 
@@ -207,7 +205,7 @@ export default function KelolaPenggunaPage() {
 
   async function kirimKeServer(
     metode: "PATCH" | "DELETE",
-    body: Record<string, unknown>
+    body: Record<string, unknown>,
   ) {
     const token = await tokenSesi();
     const res = await fetch("/api/admin/users", {
@@ -312,7 +310,7 @@ export default function KelolaPenggunaPage() {
     setPesan(
       nonaktifkan
         ? `Akun ${p.nama} dinonaktifkan.`
-        : `Akun ${p.nama} diaktifkan kembali.`
+        : `Akun ${p.nama} diaktifkan kembali.`,
     );
     muatData();
   }
@@ -345,17 +343,33 @@ export default function KelolaPenggunaPage() {
     router.push("/login");
   }
 
-  const kata = cari.trim().toLowerCase();
+  const kataKunci = cari.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const terfilter = daftar.filter((p) => {
-    const namaAsli = asli.find((x) => x.id === p.id)?.nama ?? p.nama;
+    const dataAsli = asli.find((x) => x.id === p.id);
+    const namaAsli = dataAsli?.nama ?? p.nama;
+    const kelasIdAsli = dataAsli ? dataAsli.class_id : p.class_id;
     const emailnya = akun[p.id]?.email.toLowerCase() ?? "";
+    const kelasnya =
+      kelas.find((k) => k.id === kelasIdAsli)?.nama_kelas.toLowerCase() ?? "";
+
     const cocokPeran =
       filter === "nonaktif"
         ? !p.aktif
         : p.aktif && (filter === "semua" || p.role === filter);
-    const cocokCari =
-      namaAsli.toLowerCase().includes(kata) || emailnya.includes(kata);
-    return cocokPeran && cocokCari;
+
+    // Semua kata yang diketik harus ada di salah satu: nama, email, peran, kelas
+    const gudang =
+      `${namaAsli} ${emailnya} ${p.role} ${kelasnya}`.toLowerCase();
+    const cocokCari = kataKunci.every((w) => gudang.includes(w));
+
+    const cocokKelas =
+      filterKelas === "semua"
+        ? true
+        : filterKelas === "kosong"
+          ? p.role === "siswa" && kelasIdAsli === null
+          : kelasIdAsli === Number(filterKelas);
+
+    return cocokPeran && cocokCari && cocokKelas;
   });
 
   const totalHalaman = Math.max(1, Math.ceil(terfilter.length / PER_HALAMAN));
@@ -371,14 +385,16 @@ export default function KelolaPenggunaPage() {
         : daftar.filter((p) => p.aktif && p.role === f).length;
 
   const namaKelas = (id: number | null) =>
-    id ? (kelas.find((k) => k.id === id)?.nama_kelas ?? "?") : "Belum ada kelas";
+    id
+      ? (kelas.find((k) => k.id === id)?.nama_kelas ?? "?")
+      : "Belum ada kelas";
 
   function panelDetail(p: Profile) {
     const a = akun[p.id];
     const d = detail[p.id];
 
     return (
-      <div className="mt-2 rounded-xl border-2 border-[#0f172a] bg-[#f6f4ee] p-4 sm:col-span-4">
+      <div className="mt-2 rounded-lg bg-surface-2 p-4 sm:col-span-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Baris k="Email" v={a?.email || "Memuat..."} />
           <Baris
@@ -394,14 +410,12 @@ export default function KelolaPenggunaPage() {
           <Baris k="Terdaftar" v={a ? tanggal(a.dibuat) : "Memuat..."} />
           <Baris k="Terakhir masuk" v={a ? tanggal(a.terakhir) : "Memuat..."} />
           <Baris k="Status" v={p.aktif ? "Aktif" : "Nonaktif"} />
-          {p.role === "siswa" && (
-            <Baris k="Kelas" v={namaKelas(p.class_id)} />
-          )}
+          {p.role === "siswa" && <Baris k="Kelas" v={namaKelas(p.class_id)} />}
         </div>
 
-        <div className="mt-4 border-t-2 border-slate-300 pt-4">
+        <div className="mt-4 border-t border-line-strong pt-4">
           {memuatDetail && !d && (
-            <p className="text-sm text-slate-600">Memuat detail...</p>
+            <p className="text-sm text-ink-2">Memuat detail...</p>
           )}
 
           {d?.siswa && (
@@ -428,16 +442,13 @@ export default function KelolaPenggunaPage() {
                 />
               </div>
               {d.guru.jadwal.length === 0 ? (
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ink-2">
                   Belum punya jadwal mengajar. Atur di menu Atur pengajar.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {d.guru.jadwal.map((j, i) => (
-                    <span
-                      key={i}
-                      className="rounded-md border-2 border-[#0f172a] bg-white px-2 py-0.5 text-[12px] font-bold"
-                    >
+                    <span key={i} className="pill pill-accent">
                       {j.mapel}, {j.kelas}
                     </span>
                   ))}
@@ -447,7 +458,7 @@ export default function KelolaPenggunaPage() {
           )}
 
           {d?.admin && (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ink-2">
               Akun admin punya akses penuh untuk mengelola sekolah.
             </p>
           )}
@@ -466,10 +477,8 @@ export default function KelolaPenggunaPage() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[30px] font-bold leading-tight tracking-tight">
-            Pengguna
-          </h1>
-          <p className="mt-1 text-[15px] text-slate-600">
+          <h1 className="text-2xl font-semibold tracking-tight">Pengguna</h1>
+          <p className="mt-1 text-sm text-ink-2">
             Peran ditentukan saat akun dibuat. Di sini kamu bisa melihat email
             dan aktivitas, mengubah nama, memasukkan siswa ke kelas, dan
             menonaktifkan akun yang tidak lagi dipakai.
@@ -477,7 +486,7 @@ export default function KelolaPenggunaPage() {
         </div>
         <Link
           href="/admin/pengguna/baru"
-          className="shrink-0 self-start whitespace-nowrap rounded-xl border-2 border-[#0f172a] bg-[#ffd23f] px-5 py-2 text-[15px] font-bold shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          className="btn btn-primary shrink-0 self-start whitespace-nowrap"
         >
           Tambah pengguna
         </Link>
@@ -485,10 +494,10 @@ export default function KelolaPenggunaPage() {
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
@@ -502,10 +511,27 @@ export default function KelolaPenggunaPage() {
             setCari(e.target.value);
             setHalaman(1);
           }}
-          placeholder="Cari nama atau email..."
-          aria-label="Cari nama atau email pengguna"
-          className={`${INPUT} max-w-[280px]`}
+          placeholder="Cari nama, email, peran, atau kelas..."
+          aria-label="Cari pengguna berdasarkan nama, email, peran, atau kelas"
+          className="input max-w-[320px]"
         />
+        <select
+          value={filterKelas}
+          onChange={(e) => {
+            setFilterKelas(e.target.value);
+            setHalaman(1);
+          }}
+          aria-label="Filter berdasarkan kelas"
+          className="input w-auto max-w-[200px]"
+        >
+          <option value="semua">Semua kelas</option>
+          <option value="kosong">Belum ada kelas</option>
+          {kelas.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.nama_kelas}
+            </option>
+          ))}
+        </select>
         <div className="flex flex-wrap gap-2">
           {FILTER.map((f) => (
             <button
@@ -514,18 +540,32 @@ export default function KelolaPenggunaPage() {
                 setFilter(f.nilai);
                 setHalaman(1);
               }}
-              className={`rounded-full border-2 border-[#0f172a] px-3.5 py-1 text-[13px] font-bold ${
-                filter === f.nilai ? "bg-[#ffd23f]" : "bg-white"
+              className={`rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
+                filter === f.nilai
+                  ? "border-accent bg-accent-soft text-accent-ink"
+                  : "border-line-strong bg-surface text-ink-2 hover:bg-surface-2"
               }`}
             >
-              {f.label}{" "}
-              <span className="font-mono tabular-nums">{jumlah(f.nilai)}</span>
+              {f.label} <span className="num">{jumlah(f.nilai)}</span>
             </button>
           ))}
+          {(cari || filter !== "semua" || filterKelas !== "semua") && (
+            <button
+              onClick={() => {
+                setCari("");
+                setFilter("semua");
+                setFilterKelas("semua");
+                setHalaman(1);
+              }}
+              className="text-[13px] font-medium text-accent-ink hover:underline"
+            >
+              Reset filter
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-2xl border-[3px] border-[#0f172a] bg-white shadow-[4px_4px_0_#0f172a]">
+      <div className="card mt-4 overflow-hidden">
         <div className={KOLOM_JUDUL}>
           <span>Nama dan email</span>
           <span>Peran</span>
@@ -534,19 +574,17 @@ export default function KelolaPenggunaPage() {
         </div>
 
         {memuat && (
-          <p className="px-4 py-6 text-center text-sm text-slate-600">
-            Memuat...
-          </p>
+          <p className="px-4 py-6 text-center text-sm text-ink-2">Memuat...</p>
         )}
         {!memuat && tampil.length === 0 && (
-          <p className="px-4 py-6 text-center text-sm text-slate-600">
+          <p className="px-4 py-6 text-center text-sm text-ink-2">
             {filter === "nonaktif"
               ? "Belum ada akun nonaktif."
               : "Tidak ada pengguna yang cocok."}
           </p>
         )}
 
-        <ul className="divide-y-2 divide-slate-200">
+        <ul className="divide-y divide-line">
           {tampil.map((p) => {
             const adaUbah = berubah(p);
             const saya = p.id === myId;
@@ -554,23 +592,23 @@ export default function KelolaPenggunaPage() {
             return (
               <li
                 key={p.id}
-                className={`${KOLOM_BARIS} ${p.aktif ? "" : "bg-slate-50"}`}
+                className={`${KOLOM_BARIS} ${p.aktif ? "" : "bg-surface-2"}`}
               >
                 <div className="min-w-0">
                   <input
                     value={p.nama}
                     onChange={(e) => ubah(p.id, { nama: e.target.value })}
                     aria-label="Nama pengguna"
-                    className={`${INPUT} font-bold ${p.aktif ? "" : "text-slate-500"}`}
+                    className={`input font-medium ${p.aktif ? "" : "text-ink-3"}`}
                   />
                   <div className="mt-1 flex items-center gap-2">
-                    <p className="min-w-0 truncate text-xs text-slate-500">
+                    <p className="min-w-0 truncate text-xs text-ink-3">
                       {email ?? "Memuat email..."}
                     </p>
                     {email && (
                       <button
                         onClick={() => handleSalin(p.id, email)}
-                        className="shrink-0 text-xs font-bold text-[#2f3fc4]"
+                        className="shrink-0 text-xs font-medium text-accent-ink hover:underline"
                       >
                         {salinId === p.id ? "Tersalin" : "Salin"}
                       </button>
@@ -579,17 +617,15 @@ export default function KelolaPenggunaPage() {
                 </div>
 
                 <span
-                  className={`inline-flex items-center justify-center self-start rounded-xl border-2 border-[#0f172a] px-3 py-1.5 text-[14px] font-bold sm:self-center ${
-                    p.aktif ? WARNA_PERAN[p.role] : "bg-[#e5e7eb] text-slate-600"
+                  className={`pill self-start capitalize sm:self-center ${
+                    p.aktif ? PILL_PERAN[p.role] : "pill-muted"
                   }`}
                 >
                   {p.role}
                 </span>
 
                 {!p.aktif ? (
-                  <span className="inline-flex w-fit items-center rounded-lg border-2 border-[#0f172a] bg-[#e5e7eb] px-2.5 py-1 text-xs font-bold text-slate-700">
-                    Nonaktif
-                  </span>
+                  <span className="pill pill-muted w-fit">Nonaktif</span>
                 ) : p.role === "siswa" ? (
                   <select
                     value={p.class_id ?? ""}
@@ -601,7 +637,7 @@ export default function KelolaPenggunaPage() {
                       })
                     }
                     aria-label="Kelas"
-                    className={INPUT}
+                    className="input"
                   >
                     <option value="">Pilih kelas</option>
                     {kelas.map((k) => (
@@ -611,26 +647,20 @@ export default function KelolaPenggunaPage() {
                     ))}
                   </select>
                 ) : (
-                  <span className="hidden text-sm text-slate-400 sm:block">
-                    -
-                  </span>
+                  <span className="hidden text-sm text-ink-3 sm:block">-</span>
                 )}
 
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => handleSimpan(p)}
                     disabled={!adaUbah}
-                    className={`rounded-xl border-2 px-4 py-1.5 text-[14px] font-bold transition ${
-                      adaUbah
-                        ? "border-[#0f172a] bg-[#2f3fc4] text-white shadow-[3px_3px_0_#0f172a] hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-                        : "cursor-not-allowed border-slate-300 bg-white text-slate-400"
-                    }`}
+                    className={`${TOMBOL} btn-primary`}
                   >
                     Simpan
                   </button>
                   <button
                     onClick={() => handleDetail(p)}
-                    className={`${TOMBOL} ${terbuka === p.id ? "bg-[#ffd23f] hover:bg-[#ffd23f]" : ""}`}
+                    className={`${TOMBOL} ${terbuka === p.id ? "bg-accent-soft" : ""}`}
                   >
                     {terbuka === p.id ? "Tutup" : "Detail"}
                   </button>
@@ -654,7 +684,7 @@ export default function KelolaPenggunaPage() {
                     title={
                       saya ? "Akunmu sendiri tidak bisa dihapus" : "Hapus akun"
                     }
-                    className={`${TOMBOL} text-[#c8372d] hover:bg-[#fbe4de]`}
+                    className={`${TOMBOL} text-danger`}
                   >
                     Hapus
                   </button>
@@ -669,7 +699,7 @@ export default function KelolaPenggunaPage() {
 
       {terfilter.length > PER_HALAMAN && (
         <div className="mt-4 flex items-center justify-between text-[13px]">
-          <span className="text-slate-600">
+          <span className="num text-ink-2">
             Menampilkan {mulaiIndeks + 1} sampai{" "}
             {Math.min(mulaiIndeks + PER_HALAMAN, terfilter.length)} dari{" "}
             {terfilter.length}
@@ -678,7 +708,7 @@ export default function KelolaPenggunaPage() {
             <button
               onClick={() => setHalaman(Math.max(1, halamanAman - 1))}
               disabled={halamanAman === 1}
-              className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-1.5 font-bold disabled:opacity-40"
+              className={TOMBOL}
             >
               Sebelumnya
             </button>
@@ -687,7 +717,7 @@ export default function KelolaPenggunaPage() {
                 setHalaman(Math.min(totalHalaman, halamanAman + 1))
               }
               disabled={halamanAman === totalHalaman}
-              className="rounded-xl border-2 border-[#0f172a] bg-white px-3.5 py-1.5 font-bold disabled:opacity-40"
+              className={TOMBOL}
             >
               Berikutnya
             </button>

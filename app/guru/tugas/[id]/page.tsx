@@ -18,9 +18,6 @@ type Kumpul = {
 };
 type Form = { nilai: string; komentar: string };
 
-const INPUT =
-  "rounded-xl border-2 border-[#0f172a] bg-white px-3 py-2 text-[15px] outline-none focus:shadow-[3px_3px_0_#2f3fc4]";
-
 function PenilaianIsi() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -190,15 +187,18 @@ function PenilaianIsi() {
       aktif="/guru"
       onLogout={handleLogout}
     >
-      <Link href="/guru" className="text-sm font-bold text-[#2f3fc4]">
+      <Link
+        href="/guru"
+        className="text-sm font-medium text-accent-ink hover:underline"
+      >
         &larr; Kembali ke daftar tugas
       </Link>
 
-      <h1 className="mt-2 text-[30px] font-bold leading-tight tracking-tight">
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">
         {judul || "Memuat..."}
       </h1>
       {deadline && (
-        <p className="mt-1 text-[15px] text-slate-600">
+        <p className="mt-1 text-sm text-ink-2">
           Ditutup{" "}
           {new Date(deadline).toLocaleString("id-ID", {
             dateStyle: "medium",
@@ -207,38 +207,33 @@ function PenilaianIsi() {
         </p>
       )}
 
-      <div className="mt-6 rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[5px_5px_0_#0f172a]">
+      <div className="card mt-6 p-4 sm:p-5">
         <div className="flex items-baseline justify-between">
-          <p className="font-bold">Pengumpulan</p>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm font-medium">Pengumpulan</p>
+          <p className="num text-sm text-ink-2">
             {kumpul.length} dari {siswa.length} siswa
           </p>
         </div>
-        <div className="mt-3 h-4 overflow-hidden rounded-full border-2 border-[#0f172a] bg-[#eef0ff]">
-          <div
-            className="h-full bg-[#2f3fc4]"
-            style={{ width: `${persen}%` }}
-          />
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
+          <div className="h-full bg-accent" style={{ width: `${persen}%` }} />
         </div>
       </div>
 
       {pesan && (
         <p
-          className={`mt-4 rounded-lg border-2 px-3 py-2 text-sm font-medium ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             pesan.startsWith("Gagal") || pesan.includes("tidak ditemukan")
-              ? "border-[#c2371f] bg-[#fbe4de] text-[#c2371f]"
-              : "border-[#1f7a4d] bg-[#d9f5e5] text-[#1f7a4d]"
+              ? "bg-danger-soft text-danger"
+              : "bg-ok-soft text-ok"
           }`}
         >
           {pesan}
         </p>
       )}
 
-      <ul className="mt-6 space-y-4">
+      <ul className="mt-6 space-y-3">
         {siswa.length === 0 && (
-          <li className="text-sm text-slate-600">
-            Belum ada siswa di kelas ini.
-          </li>
+          <li className="text-sm text-ink-2">Belum ada siswa di kelas ini.</li>
         )}
         {siswa.map((s) => {
           const k = kumpul.find((x) => x.student_id === s.id);
@@ -250,22 +245,13 @@ function PenilaianIsi() {
               : false;
 
           return (
-            <li
-              key={s.id}
-              className="rounded-2xl border-[3px] border-[#0f172a] bg-white p-4 shadow-[4px_4px_0_#0f172a]"
-            >
+            <li key={s.id} className="card p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[16px] font-bold">{s.nama}</p>
+                <p className="text-base font-medium">{s.nama}</p>
                 {!k ? (
-                  <span className="rounded-full border-2 border-[#0f172a] bg-slate-200 px-3 py-0.5 text-xs font-bold">
-                    Belum mengumpulkan
-                  </span>
+                  <span className="pill pill-muted">Belum mengumpulkan</span>
                 ) : (
-                  <span
-                    className={`rounded-full border-2 border-[#0f172a] px-3 py-0.5 text-xs font-bold ${
-                      telat ? "bg-[#ffd23f]" : "bg-[#b8f2c8]"
-                    }`}
-                  >
+                  <span className={`pill ${telat ? "pill-warn" : "pill-ok"}`}>
                     {telat ? "Terlambat" : "Tepat waktu"}
                   </span>
                 )}
@@ -273,7 +259,7 @@ function PenilaianIsi() {
 
               {k && (
                 <div className="mt-3 space-y-3">
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-ink-2">
                     Dikumpulkan{" "}
                     {new Date(k.submitted_at).toLocaleString("id-ID", {
                       dateStyle: "medium",
@@ -284,7 +270,7 @@ function PenilaianIsi() {
                   {k.file_path && (
                     <button
                       onClick={() => handleUnduh(k.file_path as string)}
-                      className="rounded-lg border-2 border-[#0f172a] bg-white px-3 py-1.5 text-[13px] font-bold shadow-[2px_2px_0_#0f172a]"
+                      className="btn min-h-9 px-3 text-[13px]"
                     >
                       Unduh jawaban
                     </button>
@@ -300,7 +286,7 @@ function PenilaianIsi() {
                       onChange={(e) =>
                         ubahForm(s.id, { nilai: e.target.value })
                       }
-                      className={`${INPUT} w-32`}
+                      className="input w-32"
                     />
                     <input
                       placeholder="Komentar (opsional)"
@@ -308,11 +294,11 @@ function PenilaianIsi() {
                       onChange={(e) =>
                         ubahForm(s.id, { komentar: e.target.value })
                       }
-                      className={`${INPUT} min-w-[180px] flex-1`}
+                      className="input min-w-[180px] flex-1"
                     />
                     <button
                       onClick={() => handleSimpan(k, s.nama)}
-                      className="rounded-xl border-2 border-[#0f172a] bg-[#2f3fc4] px-5 py-2 text-[15px] font-bold text-white shadow-[3px_3px_0_#0f172a] transition hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                      className="btn btn-primary"
                     >
                       Simpan
                     </button>
