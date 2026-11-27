@@ -329,3 +329,101 @@ body {
     transform: translateY(-6px);
   }
 }
+
+/* ===== Animasi ===== */
+/* Semua gerak mati otomatis bagi pengguna yang mengaktifkan "kurangi gerakan" */
+@media (prefers-reduced-motion: no-preference) {
+  /* Tombol: terasa "terpencet" saat ditekan, tombol utama sedikit bercahaya */
+  .btn {
+    transition:
+      background 0.15s,
+      opacity 0.15s,
+      border-color 0.15s,
+      transform 0.12s ease,
+      box-shadow 0.2s ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  /* Kartu di dalam daftar (tugas, kode kelas, pertemuan):
+     muncul berurutan dan naik sedikit saat disorot */
+  ul > li.card:not(.border-dashed) {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+    animation: masuk 0.4s ease backwards;
+  }
+  ul > li.card:not(.border-dashed):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.07);
+    border-color: var(--line-strong);
+  }
+  ul > li.card:nth-child(2) { animation-delay: 0.05s; }
+  ul > li.card:nth-child(3) { animation-delay: 0.1s; }
+  ul > li.card:nth-child(4) { animation-delay: 0.15s; }
+  ul > li.card:nth-child(5) { animation-delay: 0.2s; }
+  ul > li.card:nth-child(n + 6) { animation-delay: 0.25s; }
+
+  /* Judul halaman, form yang terbuka, dan pesan status muncul halus */
+  main h1 {
+    animation: masuk 0.35s ease backwards;
+  }
+  form.card {
+    animation: masuk 0.3s ease backwards;
+  }
+  [role="status"],
+  [role="alert"] {
+    animation: masuk 0.25s ease;
+  }
+
+  /* Menu navbar: ikon bergeser tipis saat disorot, menu HP mengecil saat ditekan */
+  nav a svg {
+    transition: transform 0.2s ease;
+  }
+  nav a:hover svg {
+    transform: translateX(2px) scale(1.06);
+  }
+  nav.fixed a:active {
+    transform: scale(0.94);
+  }
+
+  /* Bulatan tema: "memantul" saat dipilih */
+  [role="radio"][aria-checked="true"] {
+    animation: pop 0.35s ease;
+  }
+
+  /* Ganti tema: warna berubah halus, bukan langsung.
+     Kelas ini dipasang sebentar oleh Shell.tsx saat tema dipilih */
+  html.ganti-tema *,
+  html.ganti-tema *::before,
+  html.ganti-tema *::after {
+    transition:
+      background-color 0.45s ease,
+      color 0.45s ease,
+      border-color 0.45s ease,
+      fill 0.45s ease,
+      stroke 0.45s ease !important;
+  }
+}
+
+@keyframes masuk {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}

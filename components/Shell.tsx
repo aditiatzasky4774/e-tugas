@@ -97,6 +97,9 @@ function useTema() {
   }, []);
 
   function pilih(id: TemaId) {
+    const akar = document.documentElement;
+    akar.classList.add("ganti-tema");
+    window.setTimeout(() => akar.classList.remove("ganti-tema"), 500);
     setTema(id);
     document.documentElement.dataset.tema = id;
     try {
