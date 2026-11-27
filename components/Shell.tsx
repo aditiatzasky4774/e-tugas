@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 
 type IconName =
@@ -66,6 +67,48 @@ function inisial(nama: string) {
   return huruf || "?";
 }
 
+const TEMA = [
+  { id: "hijau", nama: "Hijau Duely", warna: "#3f6b57" },
+  { id: "laut", nama: "Biru laut", warna: "#2f6690" },
+  { id: "terakota", nama: "Terakota", warna: "#b4553a" },
+  {
+    id: "malam",
+    nama: "Malam",
+    warna: "linear-gradient(135deg, #141a17 55%, #5fa37f 55%)",
+  },
+] as const;
+
+type TemaId = (typeof TEMA)[number]["id"];
+const KUNCI_TEMA = "duely-tema";
+
+function useTema() {
+  const [tema, setTema] = useState<TemaId>("hijau");
+
+  useEffect(() => {
+    try {
+      const simpan = localStorage.getItem(KUNCI_TEMA);
+      if (TEMA.some((t) => t.id === simpan)) {
+        setTema(simpan as TemaId);
+        document.documentElement.dataset.tema = simpan as string;
+      }
+    } catch {
+      // browser menolak penyimpanan: tetap pakai tema bawaan
+    }
+  }, []);
+
+  function pilih(id: TemaId) {
+    setTema(id);
+    document.documentElement.dataset.tema = id;
+    try {
+      localStorage.setItem(KUNCI_TEMA, id);
+    } catch {
+      // abaikan: tema tetap berganti, hanya tidak tersimpan
+    }
+  }
+
+  return { tema, pilih };
+}
+
 export function Shell({
   nama,
   keterangan,
@@ -81,13 +124,15 @@ export function Shell({
   onLogout: () => void;
   children: React.ReactNode;
 }) {
-  const kelasAktif = "bg-accent-soft font-semibold text-accent-ink";
-  const kelasBiasa = "text-ink-2 hover:bg-surface-2";
+  const { tema, pilih } = useTema();
+  const kelasAktif =
+    "bg-[var(--side-active-bg)] font-semibold text-[var(--side-active-ink)]";
+  const kelasBiasa = "text-[var(--side-ink-2)] hover:bg-[var(--side-hover)]";
   const adaMenuBawah = nav.length > 1;
 
   return (
     <div className="min-h-screen bg-bg text-ink lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-line p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-[var(--side-line)] bg-[var(--side-bg)] p-4 text-[var(--side-ink)] lg:flex">
         <div className="px-2.5 pt-1">
           <Logo size={30} />
         </div>
@@ -108,21 +153,57 @@ export function Shell({
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-line pt-3">
-          <div className="flex items-center gap-2.5 px-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-line text-xs font-semibold">
-              {inisial(nama)}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium leading-tight">
-                {nama || "..."}
-              </p>
-              <p className="truncate text-xs text-ink-3">{keterangan}</p>
+        <div className="mt-auto">
+          <div className="rounded-xl border border-[var(--side-line)] p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--side-ink-3)]">
+              Tema
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Pilih tema warna"
+              className="mt-2.5 flex gap-2.5"
+            >
+              {TEMA.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={tema === t.id}
+                  aria-label={`Tema ${t.nama}`}
+                  title={t.nama}
+                  onClick={() => pilih(t.id)}
+                  style={{ background: t.warna }}
+                  className={`h-7 w-7 rounded-full border border-[var(--side-line)] transition-transform duration-150 hover:scale-110 active:scale-90 ${
+                    tema === t.id
+                      ? "ring-2 ring-[var(--side-ink-2)] ring-offset-2 ring-offset-[var(--side-bg)]"
+                      : ""
+                  }`}
+                />
+              ))}
             </div>
+            <p className="mt-2 text-xs text-[var(--side-ink-3)]">
+              {TEMA.find((t) => t.id === tema)?.nama}
+            </p>
           </div>
-          <button onClick={onLogout} className="btn mt-3 w-full">
-            Keluar
-          </button>
+
+          <div className="mt-3 border-t border-[var(--side-line)] pt-3">
+            <div className="flex items-center gap-2.5 px-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--side-hover)] text-xs font-semibold">
+                {inisial(nama)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium leading-tight">
+                  {nama || "..."}
+                </p>
+                <p className="truncate text-xs text-[var(--side-ink-3)]">
+                  {keterangan}
+                </p>
+              </div>
+            </div>
+            <button onClick={onLogout} className="btn mt-3 w-full">
+              Keluar
+            </button>
+          </div>
         </div>
       </aside>
 

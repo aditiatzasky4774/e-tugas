@@ -3,25 +3,22 @@ export function LogoMark({ size = 36 }: { size?: number }) {
     <svg
       width={size}
       height={size}
-      viewBox="0 0 36 36"
+      viewBox="3 3 42 42"
       role="img"
       aria-label="Logo Duely"
     >
-      <rect width="36" height="36" rx="10" className="fill-accent" />
       <path
-        d="M11 9h5a9 9 0 0 1 0 18h-5z"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="3"
+        d="M10 4h20l10 10v28a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"
+        fill="#E3A81F"
+        stroke="#B8860B"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
+      <path d="M30 4v8a2 2 0 0 0 2 2h8z" fill="#B8860B" />
       <path
-        d="M16.5 18v-4M16.5 18l3 2"
-        fill="none"
-        stroke="#ffffff"
-        strokeOpacity="0.75"
-        strokeWidth="2.2"
-        strokeLinecap="round"
+        fillRule="evenodd"
+        fill="#1F2421"
+        d="M16.5 22h6a8 8 0 0 1 0 16h-6zM21 27v6h2a3 3 0 0 0 0-6z"
       />
     </svg>
   );
