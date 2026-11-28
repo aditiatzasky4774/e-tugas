@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Shell } from "@/components/Shell";
 import { NAV_GURU } from "@/components/guruNav";
+import { KartuSkeleton } from "@/components/Skeleton";
 
 type Pengajar = { id: number; class_id: number; subject_id: number };
 type Kelas = { id: number; nama_kelas: string };
@@ -682,7 +683,7 @@ export default function GuruPage() {
           <button
             type="submit"
             disabled={menyimpan}
-            className="btn btn-primary"
+            className={`btn btn-primary ${menyimpan ? "memuat" : ""}`}
           >
             {menyimpan ? "Menyimpan..." : "Buat tugas"}
           </button>
@@ -735,7 +736,7 @@ export default function GuruPage() {
           </span>
         </h2>
         <ul className="mt-3 space-y-3">
-          {!siap && <li className="text-sm text-ink-3">Memuat...</li>}
+          {!siap && <KartuSkeleton />}
           {siap && berjalan.length === 0 && (
             <li className="card p-6 text-center">
               <p className="text-sm font-medium">

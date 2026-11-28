@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Shell } from "@/components/Shell";
+import { KartuSkeleton } from "@/components/Skeleton";
 
 type Pengajar = { id: number; class_id: number; subject_id: number };
 type Mapel = { id: number; nama_mapel: string };
@@ -96,6 +97,7 @@ export default function SiswaPage() {
   const [bergabung, setBergabung] = useState(false);
   const [pesanKode, setPesanKode] = useState("");
   const [lampiranTugas, setLampiranTugas] = useState<Lampiran[]>([]);
+  const [dataSiap, setDataSiap] = useState(false);
 
   useEffect(() => {
     setNow(Date.now());
@@ -172,6 +174,7 @@ export default function SiswaPage() {
 
       if (error) {
         setPesan("Gagal memuat tugas.");
+        setDataSiap(true);
         return;
       }
       setTugas(a ?? []);
@@ -186,6 +189,7 @@ export default function SiswaPage() {
     }
 
     mulai();
+    setDataSiap(true);
   }, [router]);
 
   function namaMapel(teachingId: number) {
@@ -435,7 +439,7 @@ export default function SiswaPage() {
             <button
               type="submit"
               disabled={bergabung}
-              className="btn btn-primary w-full"
+              className={`btn btn-primary w-full ${bergabung ? "memuat" : ""}`}
             >
               {bergabung ? "Memeriksa..." : "Gabung ke kelas"}
             </button>
@@ -742,8 +746,8 @@ export default function SiswaPage() {
           <span className="pill pill-muted">{perluList.length}</span>
         </h2>
         <ul className="mt-3 space-y-3">
-          {!siap && <li className="text-sm text-ink-3">Memuat...</li>}
-          {siap && perluList.length === 0 && (
+          {(!siap || !dataSiap) && <KartuSkeleton />}
+          {siap && dataSiap && perluList.length === 0 && (
             <li className="card border-dashed p-6 text-center">
               <p className="font-medium">Tidak ada tugas yang menunggu</p>
               <p className="mt-1 text-sm text-ink-2">

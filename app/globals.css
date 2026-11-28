@@ -427,3 +427,64 @@ body {
   60% { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
+
+/* ===== Animasi tahap 1 ===== */
+@keyframes halaman-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kilau {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Kerangka pemuatan */
+.skel {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--line) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: 8px;
+}
+
+/* Lingkaran kecil berputar di dalam tombol yang sedang memproses */
+.btn.memuat::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .halaman-masuk {
+    animation: halaman-masuk 0.35s ease backwards;
+  }
+  .skel {
+    animation: kilau 1.4s ease-in-out infinite;
+  }
+  .btn.memuat::before {
+    animation: putar 0.7s linear infinite;
+  }
+}

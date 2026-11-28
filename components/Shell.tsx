@@ -221,7 +221,7 @@ export function Shell({
         <main
           className={`p-5 sm:p-8 lg:p-10 ${adaMenuBawah ? "pb-24 lg:pb-10" : ""}`}
         >
-          <div className="mx-auto max-w-[1040px]">{children}</div>
+          <div className="halaman-masuk mx-auto max-w-[1040px]">{children}</div>
         </main>
 
         {adaMenuBawah && (
